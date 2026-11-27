@@ -12,7 +12,9 @@ import { WIRE_COLORS, type Doc } from '@/state/doc'
 import { useTheme } from '@/state/theme'
 import { setWantsDesktop } from '@/ui/device'
 import { LogoMark } from '@/ui/Logo'
-import { IconChevron, IconCopy, IconDesktop, IconMoon, IconShare, IconSun } from '@/ui/Icons'
+import { IconChevron, IconCopy, IconDesktop, IconMoon, IconSend, IconShare, IconSun } from '@/ui/Icons'
+import { askAbout, type BuildBrief } from '@/ai/drafter/ask'
+import type { ChatMessage } from '@/ai/drafter/protocol'
 import '@/styles/sheet.css'
 
 /**
@@ -47,7 +49,7 @@ type Loaded =
       local?: boolean
     }
 
-type Tab = 'parts' | 'wiring' | 'code'
+type Tab = 'parts' | 'wiring' | 'code' | 'ask'
 
 /* ------------------------------------------------------------------ */
 /* Reading the document                                                */
@@ -416,6 +418,103 @@ function Missing() {
   )
 }
 
+/* ------------------------------------------------------------------ */
+/* Ask                                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Questions worth asking about a build you are looking at, not editing. */
+const PHONE_OPENERS = [
+  'What does this build do?',
+  'Is anything missing or wrong?',
+  'What would I buy to make this?',
+]
+
+/**
+ * Drafter, on the sheet.
+ *
+ * The desktop panel builds things; this one only talks, because the sheet
+ * only reads. That is the honest shape of the feature on a phone: you are
+ * away from the bench, looking at a parts list and a wiring list, and what
+ * you want is an answer about them rather than an edit you cannot see.
+ *
+ * It sends the two lists this page is already showing, so what it answers
+ * from is exactly what is on screen above it.
+ */
+function Ask({ build }: { build: BuildBrief }) {
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [log, setLog] = useState<{ q: string; a?: string; err?: string }[]>([])
+  /* Kept so a follow-up ("and the other one?") has something to refer to.
+     The brief goes in the system message every turn, so this is only the
+     back and forth. */
+  const [earlier, setEarlier] = useState<ChatMessage[]>([])
+
+  const ask = async (question: string) => {
+    const q = question.trim()
+    if (!q || busy) return
+    setDraft('')
+    setBusy(true)
+    setLog((l) => [...l, { q }])
+    const out = await askAbout(build, q, earlier)
+    setBusy(false)
+    setLog((l) => l.map((row, i) => (i === l.length - 1 ? { ...row, a: out.text, err: out.error } : row)))
+    if (out.text) {
+      setEarlier((e) => [...e, { role: 'user', content: q }, { role: 'assistant', content: out.text ?? '' }])
+    }
+  }
+
+  return (
+    <div className="sheet-ask">
+      {log.length === 0 && (
+        <>
+          <p className="sheet-ask-head">
+            Ask about this build. Drafter reads the parts and wiring above.
+            Changing it is on a computer.
+          </p>
+          {PHONE_OPENERS.map((o) => (
+            <button key={o} className="sheet-ask-opener" onClick={() => void ask(o)} disabled={busy}>
+              {o}
+            </button>
+          ))}
+        </>
+      )}
+
+      {log.map((row, i) => (
+        <div className="sheet-ask-turn" key={i}>
+          <p className="sheet-ask-q">{row.q}</p>
+          {row.a ? (
+            row.a.split(/\n{2,}/).map((para, j) => <p key={j}>{para}</p>)
+          ) : row.err ? (
+            <p className="sheet-ask-err">{row.err}</p>
+          ) : (
+            <p className="sheet-ask-wait">Working</p>
+          )}
+        </div>
+      ))}
+
+      <form
+        className="sheet-ask-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void ask(draft)
+        }}
+      >
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Ask about this build"
+          enterKeyHint="send"
+          disabled={busy}
+          aria-label="Ask about this build"
+        />
+        <button type="submit" disabled={busy || !draft.trim()} aria-label="Send">
+          <IconSend size={16} />
+        </button>
+      </form>
+    </div>
+  )
+}
+
 function Ready({ doc, name, picture, blurb, local }: Extract<Loaded, { kind: 'ready' }>) {
   const ports = useMemo(() => portTable(doc), [doc])
   const bill = useMemo(() => partLines(doc, ports), [doc, ports])
@@ -429,6 +528,7 @@ function Ready({ doc, name, picture, blurb, local }: Extract<Loaded, { kind: 're
     { id: 'parts', label: 'Parts', n: partCount },
     { id: 'wiring', label: 'Wiring', n: wiring.wires.length + wiring.mates.length },
     ...(code.length ? [{ id: 'code' as const, label: 'Code', n: code.length }] : []),
+    { id: 'ask', label: 'Ask', n: 0 },
   ]
 
   return (
@@ -462,7 +562,7 @@ function Ready({ doc, name, picture, blurb, local }: Extract<Loaded, { kind: 're
               }}
             >
               {t.label}
-              <span className="n">{t.n}</span>
+              {t.n ? <span className="n">{t.n}</span> : null}
             </button>
           ))}
         </nav>
@@ -471,6 +571,19 @@ function Ready({ doc, name, picture, blurb, local }: Extract<Loaded, { kind: 're
           {tab === 'parts' && <Parts lines={bill.lines} total={bill.total} name={name} />}
           {tab === 'wiring' && <Wiring {...wiring} />}
           {tab === 'code' && <Code list={code} />}
+          {tab === 'ask' && (
+            <Ask
+              build={{
+                name,
+                parts: bill.lines.map((l) => ({ qty: l.qty, name: l.name, detail: l.detail, mpn: l.mpn })),
+                wires: wiring.wires.map((w) => ({
+                  a: `${w.a.part}:${w.a.port}`,
+                  b: `${w.b.part}:${w.b.port}`,
+                })),
+                total: bill.total,
+              }}
+            />
+          )}
         </section>
 
         <footer className="sheet-foot">

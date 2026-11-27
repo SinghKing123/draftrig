@@ -164,8 +164,8 @@ export function SketchEditor() {
 
       {!running && (
         <p className="sketch-note">
-          Running a stock program. Set <b>Sketch</b> to <b>Custom</b> in
-          the inspector for this code to take effect.
+          Stock program running — set <b>Sketch</b> to <b>Custom</b> in the inspector to run
+          this code.
         </p>
       )}
 

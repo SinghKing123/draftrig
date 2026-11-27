@@ -1,0 +1,24 @@
+/*
+ * The advert. A 9:16 frame, 540 CSS pixels wide, filmed at three times
+ * that and scaled down. No words: the builds, then the name.
+ */
+
+.reel {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  /* A pool of light under the build, falling away to the edges, so dark
+     parts have something to stand out against. */
+  background:
+    radial-gradient(ellipse 85% 46% at 50% 56%, #3a4252 0%, #232935 42%, #12151c 78%, #0b0d12 100%);
+}
+.reel-stage { position: absolute; inset: 0; }
+.reel-stage canvas { display: block; }
+
+.reel-end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 4%;
+}

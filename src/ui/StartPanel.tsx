@@ -108,14 +108,13 @@ export function StartPanel({ onOpenPart, onBlank }: { onOpenPart: (defId: string
         <div className="sp-out">
           {!reply.connected && (
             <p className="sp-note">
-              No model is connected yet, so nothing has been designed for you. These are the catalogue
-              parts that match what you typed.
+              No model connected — these are catalogue parts matching your text.
             </p>
           )}
           {reply.suggestions.length === 0 ? (
             <p className="sp-none">
-              Nothing in the catalogue matched that.{' '}
-              <button className="dlink" onClick={onBlank}>Start an empty bench</button>
+              No catalogue match.{' '}
+              <button className="dlink" onClick={onBlank}>Open an empty document</button>
             </p>
           ) : (
             <ul className="sp-hits">

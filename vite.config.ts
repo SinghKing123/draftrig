@@ -1,6 +1,7 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath, URL } from 'node:url'
+import { handleApi } from './src/ai/server/api'
 
 /**
  * Packages that pull three.js in behind them.
@@ -14,8 +15,74 @@ import { fileURLToPath, URL } from 'node:url'
 const THREE_ECOSYSTEM =
   /node_modules\/(@react-three\/|@react-spring\/three|@monogrid\/gainmap-js|camera-controls|detect-gpu|maath|meshline|n8ao|stats-gl|three-mesh-bvh|three-stdlib|troika-three)/
 
-export default defineConfig({
-  plugins: [react()],
+/**
+ * `/api/drafter` on a development machine.
+ *
+ * In production that route is a Cloudflare Worker, and the key it uses is
+ * a Worker secret. There is no Worker in front of `vite dev`, so without
+ * this the assistant is a feature that can only be tested by deploying it
+ * — and the alternative people reach for instead is putting the key in a
+ * `VITE_` variable, which inlines it into the bundle. Then it is in the
+ * built site, and in the repository the moment somebody commits `.env`.
+ *
+ * So the same handler the Worker calls runs inside the dev server's own
+ * process. `loadEnv` with an empty prefix reads `.env` entries that have
+ * no `VITE_`, which are exactly the ones Vite will not expose to the
+ * browser: the key stays in Node, where a key belongs.
+ */
+function drafterDevApi(env: Record<string, string>): Plugin {
+  /* The database values are public ones the site is already built with, so
+     the dev server borrows them rather than asking for them twice. */
+  const apiEnv = {
+    ...env,
+    SUPABASE_URL: env.SUPABASE_URL || env.VITE_SUPABASE_URL,
+    SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY,
+  }
+  return {
+    name: 'drafter-dev-api',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api', (req, res) => {
+        void (async () => {
+          try {
+            /* Connect gives Node streams; the handler is written against
+               the Fetch types the Worker runtime hands it. Adapt here, so
+               that the thing being tested on localhost is the code that
+               runs in production rather than a second implementation. */
+            const chunks: Buffer[] = []
+            if (req.method === 'POST') {
+              for await (const chunk of req) chunks.push(chunk as Buffer)
+            }
+            const headers = new Headers()
+            for (const [k, v] of Object.entries(req.headers)) {
+              if (typeof v === 'string') headers.set(k, v)
+            }
+            const request = new Request(`http://localhost:5173${req.originalUrl ?? req.url ?? ''}`, {
+              method: req.method ?? 'GET',
+              headers,
+              body: chunks.length ? Buffer.concat(chunks) : undefined,
+            })
+            const out = await handleApi(request, apiEnv, req.socket.remoteAddress ?? 'local', true)
+            res.statusCode = out.status
+            out.headers.forEach((v, k) => res.setHeader(k, v))
+            res.end(Buffer.from(await out.arrayBuffer()))
+          } catch (err) {
+            res.statusCode = 500
+            res.setHeader('content-type', 'application/json')
+            res.end(
+              JSON.stringify({
+                error: { message: err instanceof Error ? err.message : 'Dev proxy failed.' },
+              }),
+            )
+          }
+        })()
+      })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), drafterDevApi(loadEnv(mode, process.cwd(), ''))],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -57,4 +124,4 @@ export default defineConfig({
     },
     chunkSizeWarningLimit: 900,
   },
-})
+}))

@@ -870,9 +870,14 @@ kbd {
 }
 .issue .msg { display: block; }
 
+/* A clear result is a line in the log, not a certificate.
+   Centring one tick and one sentence in a quarter of the window made the
+   panel's resting state its loudest one; a diagnostics panel with nothing
+   to report should read like a diagnostics panel with nothing to report. */
 .console-empty {
-  display: grid; place-items: center; height: 100%;
-  color: var(--tx-3); font-size: var(--fs-md); gap: 6px; text-align: center;
+  display: flex; align-items: center; gap: 7px;
+  padding: 9px 12px;
+  color: var(--tx-3); font-size: var(--fs-md);
 }
 
 /* --- BOM table --- */
@@ -1085,10 +1090,6 @@ kbd {
   border: 1px solid var(--line);
   pointer-events: auto;
 }
-/* He sits on the bench, so the contact shadow is the bench's own black
-   rather than the paper brown the product page gives him. */
-.empty-hint .empty-rig { margin: -4px auto 10px; --rig-shadow: rgba(0, 0, 0, 0.42); }
-
 .empty-hint p { font-size: 15px; color: var(--tx-1); font-weight: 550; }
 .empty-hint p.sub { font-size: var(--fs-lg); color: var(--tx-3); font-weight: 400; margin: 6px 0 16px; }
 
@@ -1940,7 +1941,8 @@ kbd {
   .app-body > .panel:not(.inspector),
   .app-body > .panel.inspector,
   .app-body > .bom-panel,
-  .app-body > .sketch-panel {
+  .app-body > .sketch-panel,
+  .app-body > .drafter-panel {
     position: absolute;
     left: 0;
     right: 0;
@@ -1962,7 +1964,8 @@ kbd {
   .app-body[data-sheet='parts'] > .panel:not(.inspector),
   .app-body[data-sheet='inspect'] > .panel.inspector,
   .app-body[data-bom='true'] > .bom-panel,
-  .app-body[data-sketch='true'] > .sketch-panel {
+  .app-body[data-sketch='true'] > .sketch-panel,
+  .app-body[data-drafter='true'] > .drafter-panel {
     transform: none;
     visibility: visible;
   }
@@ -1998,7 +2001,7 @@ kbd {
   .app-body[data-sheet='inspect'] > .panel.inspector { padding-top: 46px; }
 
   /* The side tabs are desktop furniture; the bar replaces them. */
-  .bom-tab, .sketch-tab { display: none !important; }
+  .bom-tab, .sketch-tab, .drafter-tab { display: none !important; }
 
   /* The bar itself. */
   .mbar {
@@ -2539,7 +2542,6 @@ kbd {
 :root[data-theme='light'] .acct .who-fake { background: #F6E3B4; color: #6B4800; }
 
 /* The figure on the empty bench stands on paper, not on black. */
-:root[data-theme='light'] .empty-hint .empty-rig { --rig-shadow: rgba(62, 48, 30, 0.14); }
 
 /*
  * The ruler's readout.
@@ -2575,3 +2577,706 @@ kbd {
   letter-spacing: 0.02em;
   color: var(--tx-2);
 }
+
+/* ==================================================================
+   Drafter
+   ------------------------------------------------------------------
+   A column on the right, by the same mechanism as the bill of
+   materials: a panel in the body grid and a tab on the edge that opens
+   it. It is deliberately not a floating window — Drafter's output is
+   parts appearing on the bench beside it, and a panel laid over the
+   bench would have to be closed to see what it had done.
+
+   The templates are written out per combination, which is how the other
+   two drawers in this file are written. Drafter is always the last
+   column, so the panel takes the final track by `-2 / -1` in the two
+   workspaces that place their children explicitly.
+   ================================================================== */
+
+:root { --drafter-w: 392px; }
+
+.app-body[data-drafter='true'] {
+  grid-template-columns: var(--library-w, 268px) 1fr var(--inspector-w, 300px) var(--drafter-w);
+}
+.app-body[data-bom='true'][data-drafter='true'] {
+  grid-template-columns:
+    var(--library-w, 268px) 1fr var(--inspector-w, 300px) var(--bom-w) var(--drafter-w);
+}
+.app-body[data-sketch='true'][data-drafter='true'] {
+  grid-template-columns:
+    var(--library-w, 268px) 1fr var(--inspector-w, 300px) var(--sketch-w) var(--drafter-w);
+}
+.app-body[data-bom='true'][data-sketch='true'][data-drafter='true'] {
+  grid-template-columns:
+    var(--library-w, 268px) 1fr var(--inspector-w, 300px) var(--bom-w) var(--sketch-w)
+    var(--drafter-w);
+}
+
+/* Code and board lay their children out by hand, because the bench is
+   in neither of them. Both end with Drafter when it is open. */
+.app-body[data-ws='code'][data-drafter='true'],
+.app-body[data-ws='code'][data-drafter='true'][data-sketch='true'] {
+  grid-template-columns: 220px 1fr var(--inspector-w, 300px) var(--drafter-w);
+}
+.app-body[data-ws='code'][data-bom='true'][data-drafter='true'],
+.app-body[data-ws='code'][data-bom='true'][data-drafter='true'][data-sketch='true'] {
+  grid-template-columns: 220px 1fr var(--inspector-w, 300px) var(--bom-w) var(--drafter-w);
+}
+.app-body[data-ws='pcb'][data-drafter='true'],
+.app-body[data-ws='pcb'][data-drafter='true'][data-sketch='true'] {
+  grid-template-columns: 228px 1fr var(--inspector-w, 300px) var(--drafter-w);
+}
+.app-body[data-ws='pcb'][data-bom='true'][data-drafter='true'],
+.app-body[data-ws='pcb'][data-bom='true'][data-drafter='true'][data-sketch='true'] {
+  grid-template-columns: 228px 1fr var(--inspector-w, 300px) var(--bom-w) var(--drafter-w);
+}
+.app-body[data-ws='code'] .drafter-panel,
+.app-body[data-ws='pcb'] .drafter-panel { grid-column: -2 / -1; grid-row: 1; }
+
+/* ---- the tab on the edge ---- */
+
+.drafter-tab {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  z-index: 38;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 7px 15px;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: var(--r-md) 0 0 var(--r-md);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  color: var(--tx-1);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: -4px 0 18px rgba(0, 0, 0, 0.34);
+  /* Below the bill of materials tab, which sits on the midline. */
+  transform: translateY(60%);
+  transition: right var(--dur) var(--ease), color var(--dur), border-color var(--dur);
+}
+.drafter-tab span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+.drafter-tab svg { color: var(--brand); }
+.drafter-tab:hover { color: var(--tx-0); border-color: var(--line-3); }
+.drafter-tab[data-open='true'] {
+  color: var(--tx-0);
+  border-color: var(--line-2);
+  background: var(--bg-2);
+  box-shadow: none;
+}
+
+/* Every tab slides left by whatever is open to the right of it. */
+.app-body[data-drafter='true'] ~ .drafter-tab { right: var(--drafter-w); }
+.app-body[data-drafter='true'] ~ .bom-tab,
+.app-body[data-drafter='true'] ~ .sketch-tab { right: var(--drafter-w); }
+.app-body[data-drafter='true'][data-bom='true'] ~ .bom-tab {
+  right: calc(var(--drafter-w) + var(--bom-w));
+}
+.app-body[data-drafter='true'][data-sketch='true'] ~ .sketch-tab {
+  right: calc(var(--drafter-w) + var(--sketch-w));
+}
+.app-body[data-drafter='true'][data-bom='true'][data-sketch='true'] ~ .sketch-tab {
+  right: calc(var(--drafter-w) + var(--bom-w) + var(--sketch-w));
+}
+
+/* ---- the panel ---- */
+
+.drafter-panel {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  min-height: 0;
+  background: var(--bg-1);
+  border-left: 1px solid var(--line);
+}
+
+.dft-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: 13px 10px 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+}
+.dft-head > div { flex: 1 1 auto; min-width: 0; }
+.dft-head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--tx-0);
+}
+.dft-head p {
+  margin: 3px 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--tx-2);
+}
+
+/* ---- the transcript ---- */
+
+.dft-log {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding: 12px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-3) transparent;
+}
+
+/* A request, marked by a rule down its side, so the eye can find where
+   each one started once the transcript is long. */
+.dft-ask {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 0 7px 10px;
+  border-left: 2px solid var(--brand);
+}
+.dft-ask-body { flex: 1 1 auto; min-width: 0; }
+.dft-ask p {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--tx-0);
+}
+.dft-revert { flex: none; opacity: 0.45; }
+.dft-ask:hover .dft-revert { opacity: 1; }
+
+.dft-files {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dft-files li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs);
+  color: var(--tx-1);
+}
+.dft-files span { color: var(--tx-3); }
+
+/* What Drafter said. */
+.dft-say p {
+  margin: 0 0 7px;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--tx-1);
+}
+.dft-say p:last-child { margin-bottom: 0; }
+
+/*
+ * What Drafter did.
+ *
+ * Monospaced, one line each, because these are edits to a document and a
+ * list of edits is read by scanning it. They are the useful part of the
+ * reply — the part you would otherwise have to go and find on the bench
+ * — so they are in the transcript rather than behind a disclosure that
+ * says "3 tool calls".
+ */
+.dft-did {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--tx-2);
+}
+.dft-did code { color: inherit; font: inherit; overflow-wrap: anywhere; }
+.dft-mark { flex: none; width: 7px; color: var(--tx-3); }
+.dft-did[data-ok='false'] { color: var(--warn, #e0a33a); }
+.dft-did[data-ok='false'] .dft-mark { color: var(--warn, #e0a33a); }
+
+.dft-note {
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--tx-1);
+}
+.dft-note code {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.94em;
+  color: var(--tx-0);
+}
+
+.dft-busy {
+  font-size: var(--fs-sm);
+  color: var(--tx-3);
+}
+/* Visibly working, without a spinner to centre over the transcript. */
+.dft-busy::after {
+  content: '';
+  display: inline-block;
+  width: 1.6em;
+  text-align: left;
+  animation: dft-dots 1.1s steps(4, end) infinite;
+}
+@keyframes dft-dots {
+  0% { content: ''; }
+  25% { content: '.'; }
+  50% { content: '..'; }
+  75% { content: '...'; }
+}
+
+/* ---- the empty state: four requests, not a paragraph ---- */
+
+.dft-openers { display: flex; flex-direction: column; gap: 7px; }
+.dft-openers-head {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--tx-2);
+}
+.dft-opener {
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  color: var(--tx-1);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  cursor: pointer;
+  transition: color var(--dur), border-color var(--dur);
+}
+.dft-opener:hover { color: var(--tx-0); border-color: var(--line-3); }
+
+/* ---- attachments waiting to be sent ---- */
+
+.dft-staged {
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+}
+.dft-staged li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px 2px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs);
+  color: var(--tx-1);
+  max-width: 100%;
+}
+.dft-staged li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- the composer ---- */
+
+.dft-compose {
+  border-top: 1px solid var(--line);
+  padding: 10px 12px 12px;
+  background: var(--bg-1);
+}
+.dft-compose textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: 52px;
+  max-height: 180px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-0);
+  color: var(--tx-0);
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+}
+.dft-compose textarea:focus { outline: none; border-color: var(--brand); }
+.dft-compose textarea::placeholder { color: var(--tx-3); }
+
+.dft-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+.dft-hint {
+  margin-left: auto;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs);
+  color: var(--tx-3);
+}
+
+/* ==================================================================
+   Cards in a conversation
+   ------------------------------------------------------------------
+   Pieces of the build you can operate from the transcript: sliders
+   bound to a part's parameters, a test with limits, the netlist drawn
+   as a schematic. They are instruments, so they are drawn like the
+   rest of the editor's instruments — a ruled box, mono figures, one
+   accent — and not like chat bubbles.
+   ================================================================== */
+
+.dft-agent {
+  appearance: none;
+  margin: 0;
+  padding: 0 18px 0 0;
+  border: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 16 16' fill='none' stroke='%238b93a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+    right center / 10px no-repeat;
+  color: var(--tx-0);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+.dft-agent:focus-visible { outline: 1px solid var(--brand); outline-offset: 3px; border-radius: 3px; }
+.dft-agent option { background: var(--bg-1); color: var(--tx-0); }
+
+.tc-card {
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md, 8px);
+  background: var(--bg-2);
+  padding: 12px 13px 13px;
+}
+.tc-card h4 {
+  margin: 0 0 10px;
+  font-size: var(--fs-xs, 11px);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--tx-2);
+}
+.tc-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tc-card-head h4 { margin: 0; flex: 1 1 auto; }
+.tc-run { height: 26px; padding: 0 10px; gap: 6px; font-size: var(--fs-sm, 12px); }
+
+/* ---- controls ---- */
+
+.tc-ctls { display: flex; flex-direction: column; gap: 13px; }
+.tc-ctl { display: block; }
+.tc-ctl-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: var(--fs-sm, 12px);
+  color: var(--tx-1);
+}
+.tc-ctl-head b {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--tx-0);
+}
+.tc-gone { font-size: var(--fs-sm, 12px); color: var(--tx-3); }
+
+.tc-ctl input[type='range'] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.tc-ctl input[type='range']::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--brand) var(--fill, 0%), var(--line-3) var(--fill, 0%));
+}
+.tc-ctl input[type='range']::-moz-range-track { height: 3px; border-radius: 2px; background: var(--line-3); }
+.tc-ctl input[type='range']::-moz-range-progress { height: 3px; border-radius: 2px; background: var(--brand); }
+.tc-ctl input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--brand);
+  background: var(--bg-0);
+}
+.tc-ctl input[type='range']::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--brand);
+  background: var(--bg-0);
+}
+.tc-ctl input[type='range']:focus-visible { outline: 1px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
+
+.tc-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.tc-seg button {
+  padding: 4px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm, 5px);
+  background: transparent;
+  color: var(--tx-1);
+  font: inherit;
+  font-size: var(--fs-sm, 12px);
+  cursor: pointer;
+}
+.tc-seg button:hover { border-color: var(--line-3); color: var(--tx-0); }
+.tc-seg button[data-on='true'] { border-color: var(--brand); color: var(--tx-0); background: color-mix(in srgb, var(--brand) 14%, transparent); }
+.tc-check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm, 12px); color: var(--tx-1); }
+
+/* ---- readings ---- */
+
+.tc-ctls + .tc-probes { margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+.tc-probes { display: flex; flex-direction: column; gap: 6px; }
+.tc-probe {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-sm, 12px);
+  color: var(--tx-1);
+}
+.tc-probe b {
+  min-width: 68px;
+  text-align: right;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--tx-0);
+}
+.tc-probe-limit {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs, 11px);
+  color: var(--tx-3);
+}
+.tc-dot {
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-3);
+}
+.tc-probe[data-state='pass'] .tc-dot { background: var(--ok, #3dd68c); }
+.tc-probe[data-state='fail'] .tc-dot { background: var(--err, #e5484d); }
+.tc-probe[data-state='fail'] b { color: var(--err, #e5484d); }
+
+.tc-verdict {
+  margin: 10px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--line-2);
+  font-size: var(--fs-sm, 12px);
+  color: var(--err, #e5484d);
+}
+.tc-verdict[data-ok='true'] { color: var(--ok, #3dd68c); }
+
+/* ---- schematic ---- */
+
+.tc-schem { overflow-x: auto; scrollbar-width: thin; margin: 0 -3px; }
+.tc-schem svg { display: block; max-width: none; }
+.tc-schem-box { fill: var(--bg-0); stroke: var(--line-3); stroke-width: 1; }
+.tc-schem-name { fill: var(--tx-0); font-size: 11px; font-weight: 600; }
+.tc-schem-kind { fill: var(--tx-3); font-size: 9px; }
+.tc-schem-pin, .tc-schem-net {
+  fill: var(--tx-2);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 9px;
+}
+.tc-empty { margin: 0; font-size: var(--fs-sm, 12px); color: var(--tx-3); }
+
+/* ---- table ---- */
+
+.tc-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm, 12px); }
+.tc-table th {
+  padding: 0 0 6px;
+  text-align: left;
+  font-weight: 500;
+  color: var(--tx-3);
+  border-bottom: 1px solid var(--line-2);
+}
+.tc-table td { padding: 6px 0; color: var(--tx-1); border-bottom: 1px solid var(--line); }
+.tc-table th:not(:first-child), .tc-table td:not(:first-child) {
+  text-align: right;
+  padding-left: 12px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.tc-table td:first-child { color: var(--tx-0); }
+.tc-foot { margin: 9px 0 0; font-size: var(--fs-xs, 11px); color: var(--tx-3); }
+
+/* ---- the build, and the way to it ---- */
+
+.tc-ws { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: var(--fs-sm, 12px); color: var(--tx-1); }
+.tc-ws svg { flex: none; color: var(--brand); }
+.tc-ws span { flex: 1 1 auto; min-width: 0; }
+.tc-ws em { font-style: normal; color: var(--tx-3); }
+.tc-ws .btn { height: 28px; padding: 0 12px; }
+
+/* ---- the build, to look at ---- */
+
+.bp { position: relative; width: 100%; height: 100%; min-height: 0; background: radial-gradient(120% 90% at 50% 0%, #1b2030 0%, #0d1016 70%); cursor: grab; }
+.bp:active { cursor: grabbing; }
+.bp canvas { display: block; touch-action: none; }
+.bp-wait { margin: 0; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: #8b93a1; }
+.bp-views, .bp-tools { position: absolute; top: 12px; display: flex; gap: 4px; }
+.bp-views { left: 12px; padding: 3px; border-radius: 9px; background: rgba(13, 16, 22, 0.72); backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.bp-tools { right: 12px; }
+.bp-views button, .bp-tools button {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #aab2c0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.bp-views button:hover, .bp-tools button:hover { color: #fff; }
+.bp-views button[data-on='true'] { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.bp-tools button { background: rgba(13, 16, 22, 0.72); backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); display: inline-flex; align-items: center; gap: 6px; }
+.bp-tools button i { width: 7px; height: 7px; border-radius: 50%; background: #5a6170; }
+.bp-tools button[data-live='true'] { color: #7ee7b0; }
+.bp-tools button[data-live='true'] i { background: #3dd68c; box-shadow: 0 0 0 3px rgba(61, 214, 140, 0.22); animation: bp-live 1.8s ease-in-out infinite; }
+@keyframes bp-live { 50% { box-shadow: 0 0 0 6px rgba(61, 214, 140, 0); } }
+.bp-hint { position: absolute; left: 14px; bottom: 11px; font-size: 11px; color: #6f7786; pointer-events: none; }
+
+/* ---- a still of the build, in a reply ---- */
+
+.tc-still {
+  display: block;
+  width: min(100%, 440px);
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: #0d1016;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.tc-still:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(13, 16, 22, 0.18); }
+.tc-still img, .tc-still-wait { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.tc-still-wait { background: linear-gradient(100deg, #12151d 30%, #1c2130 50%, #12151d 70%) 0 0 / 200% 100%; animation: tc-shimmer 1.4s linear infinite; }
+@keyframes tc-shimmer { to { background-position: -200% 0; } }
+.tc-still-cap { display: flex; align-items: center; gap: 7px; padding: 8px 11px; font-size: 12px; font-weight: 550; color: #d9dde5; }
+.tc-still-cap em { margin-left: auto; font-style: normal; font-weight: 400; color: #8b93a1; }
+
+/* ---- folded steps ---- */
+
+.dft-steps summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 99px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs, 11px);
+  color: var(--tx-2);
+  cursor: pointer;
+  list-style: none;
+}
+.dft-steps summary::-webkit-details-marker { display: none; }
+.dft-steps summary::before { content: '\203a'; transition: transform 140ms; }
+.dft-steps[open] summary::before { transform: rotate(90deg); }
+.dft-steps summary:hover { color: var(--tx-0); border-color: var(--line-3); }
+.dft-steps[open] summary { margin-bottom: 8px; }
+.dft-steps .dft-did + .dft-did { margin-top: 5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-still-wait, .bp-tools button[data-live='true'] i { animation: none; }
+  .tc-still { transition: none; }
+}
+
+/*
+ * On a narrower screen, Drafter takes the properties column's place.
+ *
+ * Four columns need about 1600 pixels. Below that the bench is the one
+ * that gives way, and it gives way badly: at 540 pixels the view toolbar
+ * is wider than the column it sits in and paints over the panel beside
+ * it. The bill of materials settles this the same way a few hundred lines
+ * up — the properties of a part are a thing you open a panel to read, and
+ * what is being looked at while Drafter works is the bench.
+ */
+@media (max-width: 1600px) {
+  .app-body[data-drafter='true'] {
+    grid-template-columns: var(--library-w, 268px) 1fr var(--drafter-w);
+  }
+  .app-body[data-bom='true'][data-drafter='true'] {
+    grid-template-columns: var(--library-w, 268px) 1fr var(--bom-w) var(--drafter-w);
+  }
+  .app-body[data-sketch='true'][data-drafter='true'] {
+    grid-template-columns: var(--library-w, 268px) 1fr var(--sketch-w) var(--drafter-w);
+  }
+  .app-body[data-bom='true'][data-sketch='true'][data-drafter='true'] {
+    grid-template-columns:
+      var(--library-w, 268px) 1fr var(--bom-w) var(--sketch-w) var(--drafter-w);
+  }
+  .app-body[data-drafter='true'] .inspector { display: none; }
+}
+
+/* ---- on a phone ---- */
+
+@media (max-width: 860px) {
+  /* One column, like every other panel: the sheet rules take over. */
+  .app-body[data-drafter='true'],
+  .app-body[data-bom='true'][data-drafter='true'],
+  .app-body[data-sketch='true'][data-drafter='true'],
+  .app-body[data-bom='true'][data-sketch='true'][data-drafter='true'],
+  .app-body[data-ws='code'][data-drafter='true'],
+  .app-body[data-ws='pcb'][data-drafter='true'] {
+    grid-template-columns: 1fr;
+  }
+  .app-body[data-ws='code'] .drafter-panel,
+  .app-body[data-ws='pcb'] .drafter-panel { grid-column: 1; }
+  .drafter-tab { display: none !important; }
+  /*
+   * Taller than the other sheets, because this one is typed into.
+   *
+   * A sheet that starts 38% down the window leaves a phone keyboard room
+   * for about two lines of transcript, which is not enough to read what
+   * was placed. Drafter takes most of the window and the bench stays as
+   * a strip above it, where the parts can still be seen landing.
+   */
+  .app-body > .drafter-panel { top: 18%; }
+  .dft-log { padding-bottom: 18px; }
+}
+
+/* Copy a reply. Out of the way until the reply is under the pointer. */
+.dft-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 3px 7px 3px 5px;
+  margin-left: -5px;
+  border-radius: 6px;
+  font-size: var(--fs-xs);
+  color: var(--tx-3);
+  opacity: 0;
+  transition: opacity 120ms linear;
+}
+.dft-say:hover .dft-copy, .dft-copy:focus-visible { opacity: 1; }
+.dft-copy:hover { background: var(--bg-2); color: var(--tx-0); }

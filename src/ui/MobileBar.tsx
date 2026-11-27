@@ -2,9 +2,10 @@ import { useEffect } from 'react'
 import { useDoc } from '@/state/doc'
 import { useSim } from '@/state/sim'
 import { useBomPanel } from '@/state/bom'
+import { useDrafter } from '@/state/drafter'
 import { useMobile } from '@/state/mobile'
 import { engine } from '@/sim/engine'
-import { IconList, IconPlay, IconPause, IconX } from './Icons'
+import { IconList, IconPencil, IconPlay, IconPause, IconX } from './Icons'
 
 /**
  * The editor, on a phone.
@@ -30,18 +31,21 @@ export function MobileBar() {
   const setSheet = useMobile((s) => s.setSheet)
   const bomOpen = useBomPanel((s) => s.open)
   const setBom = useBomPanel((s) => s.setOpen)
+  const drafterOpen = useDrafter((s) => s.open)
+  const setDrafter = useDrafter((s) => s.setOpen)
   const running = useSim((s) => s.running)
   const setRunning = useSim((s) => s.setRunning)
   const selection = useDoc((s) => s.selection)
 
-  /* Opening the bill of materials is opening a sheet, so it closes whichever
-     one was up. Two panels over a 390-pixel bench is no bench. */
+  /* Opening the bill of materials or Drafter is opening a sheet, so it closes
+     whichever one was up. Two panels over a 390-pixel bench is no bench. */
   useEffect(() => {
-    if (bomOpen) setSheet(null)
-  }, [bomOpen, setSheet])
+    if (bomOpen || drafterOpen) setSheet(null)
+  }, [bomOpen, drafterOpen, setSheet])
 
   const pick = (next: 'parts' | 'inspect') => {
     setBom(false)
+    setDrafter(false)
     setSheet(sheet === next ? null : next)
   }
 
@@ -70,9 +74,22 @@ export function MobileBar() {
       </button>
 
       <button
+        data-on={drafterOpen}
+        onClick={() => {
+          setSheet(null)
+          setBom(false)
+          setDrafter(!drafterOpen)
+        }}
+      >
+        <IconPencil size={16} />
+        <span>Drafter</span>
+      </button>
+
+      <button
         data-on={bomOpen}
         onClick={() => {
           setSheet(null)
+          setDrafter(false)
           setBom(!bomOpen)
         }}
       >

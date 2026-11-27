@@ -11,20 +11,28 @@ import { LIBRARY, type LibRow } from './library.gen'
  * reader is not thinking about breadth. They are thinking about the
  * one part they need.
  *
- * Every row carries a photograph of the part rendered by the editor
+ * Every tile carries a photograph of the part rendered by the editor
  * itself, shot by `tools/shoot-thumbs.mjs`, which places each part on
  * an empty document and reads the viewport back. That matters more
  * than it looks: the shelf this replaced drew each part as a rectangle
  * at its bounding size, and a rectangle is exactly what a catalogue of
  * real objects must not be.
  *
+ * Tiles rather than rows, because of what was in the rows. A row gave
+ * the picture 58 pixels, and at 58 pixels a 5mm LED shot on the
+ * editor's floor was a red speck on a blue grid — so two hundred and
+ * sixty-six rows of a catalogue of real objects were two hundred and
+ * sixty-six identical dark smudges, which is a worse argument than no
+ * picture at all. The parts are shot framed on themselves now, and
+ * shown at a size where a resistor is a resistor.
+ *
  * Ranked rather than filtered. A search for "led" should answer with
  * the LED before the LED driver, and `includes` on its own puts them
  * in registration order, which is nobody's order.
  */
 
-/** Rows rendered at once. The rest are a scroll away, not a page away. */
-const PAGE = 40
+/** Tiles rendered at once. The rest are a scroll away, not a page away. */
+const PAGE = 48
 
 /**
  * Whether the word starts somewhere in the text, rather than merely
@@ -100,18 +108,20 @@ export function Library() {
 
       <div className="dr-lib-list" ref={list} data-more={more || undefined}>
         {hits.slice(0, PAGE).map((row) => (
-          <div className="dr-lib-row" key={row.id}>
+          <figure className="dr-lib-tile" key={row.id}>
             <img
               src={`/shots/parts/${row.id}.jpg`}
               alt=""
-              width={400}
-              height={300}
+              width={440}
+              height={440}
               loading="lazy"
               decoding="async"
             />
-            <span className="dr-lib-name">{row.n}</span>
-            <span className="dr-lib-cat">{row.c}</span>
-          </div>
+            <figcaption>
+              <span className="dr-lib-name">{row.n}</span>
+              <span className="dr-lib-cat">{row.c}</span>
+            </figcaption>
+          </figure>
         ))}
 
         {hits.length === 0 && (

@@ -133,7 +133,7 @@ export function checkBoard(pcb: Pcb, flat: Flat, nets: Nets): Violation[] {
       id: 'empty',
       severity: 'warning',
       title: 'Nothing on the board',
-      detail: 'No part has been placed yet. Press Arrange to drop the circuit onto the board.',
+      detail: 'No parts placed — run auto-arrange',
       at: [0, 0],
     }]
   }
@@ -151,11 +151,11 @@ export function checkBoard(pcb: Pcb, flat: Flat, nets: Nets): Violation[] {
     out.push({
       id: `unrouted:${net.id}`,
       severity: 'error',
-      title: `${net.name} is not routed`,
+      title: `${net.name} unrouted`,
       detail:
         missing.length === pads.length - 1
-          ? `${pads.length} pads, none of them joined by copper.`
-          : `${missing.length} of ${pads.length} pads are not reached by the copper on this net.`,
+          ? `${pads.length} pads · 0 routed`
+          : `${pads.length - missing.length} of ${pads.length} pads routed`,
       at: mid(pads[0].at, missing[0].at),
       net: net.id,
     })
@@ -168,7 +168,7 @@ export function checkBoard(pcb: Pcb, flat: Flat, nets: Nets): Violation[] {
       id: 'unconnected-pads',
       severity: 'warning',
       title: `${loose.length} pad${loose.length === 1 ? '' : 's'} on no net`,
-      detail: 'Nothing is wired to these terminals on the bench, so the board has nowhere to take them.',
+      detail: 'No net — these terminals are unwired in Wire',
       at: loose[0].at,
     })
   }
@@ -214,10 +214,10 @@ export function checkBoard(pcb: Pcb, flat: Flat, nets: Nets): Violation[] {
       out.push({
         id: `clear:${i}:${j}`,
         severity: short ? 'error' : 'warning',
-        title: short ? `${na ?? '?'} shorts to ${nb ?? '?'}` : 'Too close',
+        title: short ? `${na ?? '?'} shorts to ${nb ?? '?'}` : 'Clearance violation',
         detail: short
-          ? 'Two different nets are touching. The board would come back with them joined.'
-          : `${g.toFixed(2)} mm apart, and the rule is ${clearance.toFixed(2)} mm.`,
+          ? 'Nets in contact — shorted as drawn'
+          : `${g.toFixed(2)} mm gap · ${clearance.toFixed(2)} mm rule`,
         at,
         net: na ?? nb ?? undefined,
       })
@@ -228,7 +228,7 @@ export function checkBoard(pcb: Pcb, flat: Flat, nets: Nets): Violation[] {
       id: 'clearance-truncated',
       severity: 'warning',
       title: 'Clearance check stopped early',
-      detail: `This board has more copper than the checker walks in one pass (${MAX_PAIRS.toLocaleString()} pairs). What is listed is real; there may be more.`,
+      detail: `Pair limit reached (${MAX_PAIRS.toLocaleString()}) — listed violations are real, there may be more`,
       at: [0, 0],
     })
   }
@@ -243,8 +243,8 @@ export function checkBoard(pcb: Pcb, flat: Flat, nets: Nets): Violation[] {
     out.push({
       id: `edge:${p.key}`,
       severity: Math.abs(p.at[0]) > hx || Math.abs(p.at[1]) > hy ? 'error' : 'warning',
-      title: `${p.label} is over the edge`,
-      detail: `This pad is ${over.toFixed(2)} mm inside the ${edge} mm edge keep-out. Move the part in, or make the board bigger.`,
+      title: `${p.label} outside edge keep-out`,
+      detail: `${over.toFixed(2)} mm inside the ${edge} mm edge keep-out`,
       at: p.at,
       net: p.net ?? undefined,
     })
@@ -256,7 +256,7 @@ export function checkBoard(pcb: Pcb, flat: Flat, nets: Nets): Violation[] {
         id: `edge-track:${s.trackId}:${q[0]}:${q[1]}`,
         severity: 'error',
         title: 'Track runs off the board',
-        detail: 'Copper crosses the outline. It will be cut through when the board is routed out.',
+        detail: 'Copper crosses the outline — cut through at routing',
         at: q,
         net: s.net,
       })
@@ -275,7 +275,7 @@ export function checkBoard(pcb: Pcb, flat: Flat, nets: Nets): Violation[] {
         id: `overlap:${a.instanceId}:${b.instanceId}`,
         severity: 'error',
         title: `${a.name} overlaps ${b.name}`,
-        detail: 'Two parts occupy the same space on the same face. Only one of them can be fitted.',
+        detail: 'Courtyards overlap on the same face',
         at: mid(a.rect.at, b.rect.at),
       })
     }
@@ -287,8 +287,8 @@ export function checkBoard(pcb: Pcb, flat: Flat, nets: Nets): Violation[] {
     out.push({
       id: `thin:${s.trackId}`,
       severity: 'warning',
-      title: 'Track thinner than the rule',
-      detail: `${s.width.toFixed(2)} mm, against a minimum of ${minTrack.toFixed(2)} mm.`,
+      title: 'Track below minimum width',
+      detail: `${s.width.toFixed(2)} mm · ${minTrack.toFixed(2)} mm minimum`,
       at: mid(s.a, s.b),
       net: s.net,
     })

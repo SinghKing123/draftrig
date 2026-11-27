@@ -86,17 +86,16 @@ export function FileMenu(actions: FileActions) {
             <IconCopy size={13} /> Save as… <kbd>{MOD}+⇧+S</kbd>
           </button>
           <button role="menuitem" onClick={run(actions.onDuplicate)}>
-            <IconCopy size={13} /> Duplicate this build
+            <IconCopy size={13} /> Duplicate
           </button>
 
           <div className="dropdown-sep" />
 
           <button role="menuitem" onClick={run(actions.onDownload)}>
-            <IconDownload size={13} /> Download a .{FILE_EXT} copy
+            <IconDownload size={13} /> Download .{FILE_EXT}
           </button>
           <div className="dropdown-note">
-            Saving keeps the build in your projects. Downloading writes a file you
-            can keep or send to someone.
+            Save stores the build in your projects. Download writes a local file.
           </div>
 
           {/* Also a button in the top bar, which a phone has no room for. */}

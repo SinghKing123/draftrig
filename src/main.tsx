@@ -12,9 +12,7 @@ import '@/styles/rig.css'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { Root } from '@/routes/Root'
 import { SignIn } from '@/routes/SignIn'
-import { AuthCallback } from '@/routes/AuthCallback'
 import { ConfirmEmail } from '@/routes/ConfirmEmail'
-import { Dashboard } from '@/routes/Dashboard'
 import { LogoMark } from '@/ui/Logo'
 import { Sting, useSting } from '@/ui/Sting'
 import { useTheme } from '@/state/theme'
@@ -32,6 +30,35 @@ const Editor = lazy(() => import('@/app/App').then((m) => ({ default: m.Editor }
  * See ui/device for how a phone is told apart.
  */
 const BuildSheet = lazy(() => import('@/routes/BuildSheet'))
+
+/**
+ * The dashboard, on its own.
+ *
+ * It was imported eagerly, and it reaches the part builder through the
+ * templates and the conversation store — which reaches three.js. So the
+ * entry chunk depended on the 3D engine, Vite wrote a modulepreload for
+ * it into index.html, and every visitor to the front page, phones
+ * included, downloaded 750 kB of engine to read a marketing page.
+ */
+/**
+ * The page a sign-in comes back to. Lazy for the same reason as the
+ * dashboard: it saves the build that was stashed before signing in, the
+ * project store reaches the document store, and the document store
+ * reaches the part builder and three.js. One import line here was the
+ * 3D engine on the front page.
+ */
+const AuthCallback = lazy(() => import('@/routes/AuthCallback').then((m) => ({ default: m.AuthCallback })))
+
+/** The advert, filmed by tools/make-reel.mjs. Development only. */
+const Reel = import.meta.env.DEV ? lazy(() => import('@/routes/Reel')) : null
+/** A template's photograph, taken by tools/shoot-template-thumbs.mjs. Development only. */
+const Thumb = import.meta.env.DEV ? lazy(() => import('@/routes/Thumb')) : null
+/** The explainer short, filmed by tools/make-reel.mjs. Development only. */
+const Short = import.meta.env.DEV ? lazy(() => import('@/routes/Short')) : null
+/** The demo-video adverts, filmed by tools/make-reel.mjs. Development only. */
+const Promo = import.meta.env.DEV ? lazy(() => import('@/routes/Promo')) : null
+
+const Dashboard = lazy(() => import('@/routes/Dashboard').then((m) => ({ default: m.Dashboard })))
 
 /**
  * Exposed for the screenshot and regression harness in tools/, which drives the
@@ -120,9 +147,35 @@ createRoot(el).render(
           <Route path="/" element={<Root />} />
           <Route path="/app" element={<EditorRoute />} />
           <Route path="/app/:projectId" element={<EditorRoute />} />
-          <Route path="/projects" element={<Dashboard />} />
+          <Route
+            path="/projects"
+            element={
+              <Suspense fallback={<div className="root-wait" />}>
+                <Dashboard />
+              </Suspense>
+            }
+          />
+          {Thumb ? (
+            <Route path="/thumb" element={<Suspense fallback={null}><Thumb /></Suspense>} />
+          ) : null}
+          {Promo ? (
+            <Route path="/promo" element={<Suspense fallback={null}><Promo /></Suspense>} />
+          ) : null}
+          {Short ? (
+            <Route path="/short" element={<Suspense fallback={null}><Short /></Suspense>} />
+          ) : null}
+          {Reel ? (
+            <Route path="/reel" element={<Suspense fallback={null}><Reel /></Suspense>} />
+          ) : null}
           <Route path="/signin" element={<SignIn />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route
+            path="/auth/callback"
+            element={
+              <Suspense fallback={<div className="root-wait" />}>
+                <AuthCallback />
+              </Suspense>
+            }
+          />
           <Route path="/confirm" element={<ConfirmEmail />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

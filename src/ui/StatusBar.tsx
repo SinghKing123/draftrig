@@ -46,13 +46,13 @@ export function StatusBar() {
     <footer className="statusbar">
       <span className="sb-item">
         <span className={`sb-dot ${running ? 'live' : errors ? 'err' : 'ok'}`} />
-        {running ? (converged ? 'Simulating' : 'Not converging') : errors ? `${errors} issue${errors > 1 ? 's' : ''}` : 'Ready'}
+        {running ? (converged ? 'Running' : 'Not converging') : errors ? `${errors} error${errors > 1 ? 's' : ''}` : 'Idle'}
       </span>
 
       {running && realtime < 0.9 && (
-        <span className="sb-item" title="Solver cannot keep up at this speed. Lower the speed or reduce the node count.">
+        <span className="sb-item" title="Solver below the selected rate — lower the speed or the node count">
           <span className="sb-dot err" />
-          Running at <b>{Math.round(realtime * 100)}%</b> of the selected speed
+          Realtime <b>{Math.round(realtime * 100)}%</b>
         </span>
       )}
 
@@ -68,14 +68,14 @@ export function StatusBar() {
           that starts closed. */}
       <button
         className="sb-item link"
-        title="Show the bill of materials"
+        title="Open the bill of materials"
         onClick={() => openBom(true)}
       >
         Mass <b>{formatMass(mass)}</b>
       </button>
       <button
         className="sb-item link"
-        title="Show the bill of materials"
+        title="Open the bill of materials"
         onClick={() => openBom(true)}
       >
         Est. cost <b>{formatMoney(cost)}</b>

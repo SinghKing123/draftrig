@@ -54,7 +54,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
           <div className="who">
             <b>{name}</b>
             <span>{user.email}</span>
-            {devUserOn() && <span className="who-fake">Pretend account</span>}
+            {devUserOn() && <span className="who-fake">Dev account</span>}
           </div>
           <Link to="/projects" onClick={() => setOpen(false)}>
             <IconList size={13} /> My projects

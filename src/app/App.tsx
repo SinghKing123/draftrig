@@ -15,6 +15,7 @@ import { Outline } from '@/ui/Outline'
 import { useSidePanel } from '@/ui/PanelTabs'
 import { Inspector } from '@/ui/Inspector'
 import { Console } from '@/ui/Console'
+import { DrafterPanel, DrafterTab } from '@/ui/Drafter'
 import { BomPanel, BomTab } from '@/ui/Bom'
 import { SketchEditor, SketchTab } from '@/ui/SketchEditor'
 import { MobileBar, MobileSheetHead } from '@/ui/MobileBar'
@@ -27,6 +28,7 @@ import { ViewportOverlay } from '@/ui/ViewportOverlay'
 import { NameDialog, type FileActions } from '@/ui/FileMenu'
 import { useShortcuts } from './shortcuts'
 import { useBomPanel } from '@/state/bom'
+import { useDrafter } from '@/state/drafter'
 import { Tour, hasSeenTour, markTourSeen } from '@/ui/Tour'
 import { markEditorUsed } from '@/ui/firstRun'
 import { Welcome } from '@/ui/Welcome'
@@ -147,6 +149,9 @@ export function Editor() {
   // /app?start=cnc opens a starter straight away. The front page links to
   // these, so the picture of a build and the build itself are one click apart.
   const [startId] = useState(() => params.get('start'))
+  // /app?chat=<id> is the dashboard's Open workspace: that chat, its build
+  // on the bench, the conversation in the panel.
+  const [chatId] = useState(() => params.get('chat'))
   /*
    * /app?part=led-5mm opens an empty bench with one part already on it.
    *
@@ -167,6 +172,7 @@ export function Editor() {
   const mode = useDoc((s) => s.mode)
   const doc = useDoc((s) => s.doc)
   const bomOpen = useBomPanel((s) => s.open)
+  const drafterOpen = useDrafter((s) => s.open)
   const sideTab = useSidePanel((s) => s.tab)
   const sketchOpen = useSketchPanel((s) => s.editing) !== null
   // On a phone the columns become sheets; see MobileBar for why.
@@ -231,6 +237,12 @@ export function Editor() {
     return () => engine.stop()
   }, [])
 
+  /* A chat held here belongs to this project; see `boundProject`. */
+  useEffect(() => {
+    useDrafter.getState().bindProject(id)
+    return () => useDrafter.getState().bindProject(null)
+  }, [id])
+
   /*
    * Open the requested project, if there is one to open.
    *
@@ -263,6 +275,13 @@ export function Editor() {
         if (rec) {
           loadDoc(rec.doc)
           engine.reset()
+          /* Opened from a chat: the same conversation, beside the build it
+             made. The build is the project's, which is the newer of the two. */
+          if (chatId && useDrafter.getState().chats.some((c) => c.id === chatId)) {
+            useDrafter.setState({ activeId: chatId })
+            useDrafter.getState().setOpen(true)
+            useDoc.getState().requestFrame('all')
+          }
         } else if (!isFreshProject(projectId)) {
           /*
            * Only for a project that was supposed to exist. An id this tab
@@ -270,13 +289,29 @@ export function Editor() {
            * and saying so is both wrong and alarming: an empty bench is
            * what was asked for.
            */
-          setNotice('That project could not be found, so this is an empty bench.')
+          setNotice('Project not found — opened an empty document')
         }
       } else if (startId) {
         const starter = STARTERS.find((s) => s.id === startId)
         if (!cancelled && starter) {
           loadDoc(starter.build())
           engine.reset()
+        }
+      } else if (chatId) {
+        /*
+         * The chat brings its build. `openChat` loads the document the
+         * conversation has made and makes it the current chat, so the panel
+         * opens on the transcript that built what is on the bench.
+         */
+        if (!cancelled) {
+          const d = useDrafter.getState()
+          if (d.chats.some((c) => c.id === chatId)) {
+            useDoc.getState().newDoc()
+            d.openChat(chatId)
+            d.setOpen(true)
+            useDoc.getState().requestFrame('all')
+            engine.reset()
+          }
         }
       } else if (partId) {
         if (!cancelled && getPart(partId)) {
@@ -298,7 +333,7 @@ export function Editor() {
     return () => {
       cancelled = true
     }
-  }, [projectId, startId, partId, loadDoc])
+  }, [projectId, startId, partId, chatId, loadDoc])
 
   useEffect(() => {
     document.title = pageTitle(doc.name || 'Editor')
@@ -324,6 +359,9 @@ export function Editor() {
       const shot = captureThumbnail()
       if (shot) setThumb(targetId, shot)
       savedAs.current = d
+      /* The chat that made this build keeps its copy in step. */
+      const dr = useDrafter.getState()
+      if (dr.chats.find((c) => c.id === dr.activeId)?.projectId === targetId) dr.captureDoc()
       setSaveState('saved')
       // Update the address bar so a reload reopens the same project.
       window.history.replaceState(null, '', `/app/${targetId}`)
@@ -497,6 +535,7 @@ export function Editor() {
         data-ws={mode}
         data-bom={bomOpen}
         data-sketch={sketchOpen}
+        data-drafter={drafterOpen}
         data-sheet={sheet ?? 'none'}
       >
         {mode === 'pcb' ? (
@@ -520,6 +559,9 @@ export function Editor() {
         <Inspector />
         <BomPanel />
         <SketchEditor />
+        {/* Last, so it is the rightmost column whichever other drawers are
+            open — the stylesheet's templates all end with it. */}
+        <DrafterPanel />
         <MobileSheetHead />
       </div>
       <MobileBar />
@@ -528,6 +570,7 @@ export function Editor() {
         <SignInWall reason={wall} onClose={closeWall} onContinue={stashForSignIn} />
       )}
       <BomTab />
+      <DrafterTab />
       <SketchTab />
 
       <input

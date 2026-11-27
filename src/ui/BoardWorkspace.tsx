@@ -98,11 +98,8 @@ function BoardNets({ flat }: { flat: Flat }) {
         {!rows.length ? (
           <div className="code-none">
             <IconWarning size={15} />
-            <p>Nothing is wired yet.</p>
-            <p className="sub">
-              A board is the wiring made out of copper, so there has to be some wiring. Join a few
-              terminals in Wire and come back.
-            </p>
+            <p>No nets</p>
+            <p className="sub">Copper is routed from the netlist — connect terminals in Wire</p>
           </div>
         ) : (
           rows.map(({ net, placed, routed, total }) => (
@@ -112,7 +109,7 @@ function BoardNets({ flat }: { flat: Flat }) {
               data-on={focusNet === net.id || undefined}
               data-routed={routed || undefined}
               onClick={() => setFocusNet(focusNet === net.id ? null : net.id)}
-              title={routed ? 'Routed' : 'Still to route'}
+              title={routed ? 'Routed' : 'Unrouted'}
             >
               <span className="pcb-net-dot" />
               <span className="pcb-net-name">{net.name}</span>
@@ -168,7 +165,7 @@ function BoardTools({ violations }: { violations: Violation[] }) {
             aria-checked={layer === s}
             data-on={layer === s || undefined}
             data-layer={s}
-            title={`Work on the ${s} copper  (B)`}
+            title={`${s} copper (B)`}
             onClick={() => setLayer(s)}
           >
             <span className="pcb-swatch" data-layer={s} />
@@ -177,7 +174,7 @@ function BoardTools({ violations }: { violations: Violation[] }) {
         ))}
       </div>
 
-      <label className="pcb-field" title="Width of the next track">
+      <label className="pcb-field" title="Track width">
         <span>Track</span>
         <input
           type="number"
@@ -204,7 +201,7 @@ function BoardTools({ violations }: { violations: Violation[] }) {
       <span className="sp" />
 
       {focusNet && (
-        <button className="pcb-chip" onClick={() => setFocusNet(null)} title="Show every net again">
+        <button className="pcb-chip" onClick={() => setFocusNet(null)} title="Clear net filter">
           {focusNet}
           <IconX size={11} />
         </button>
@@ -288,7 +285,7 @@ function BoardPanel({ flat, violations }: { flat: Flat; violations: Violation[] 
           </label>
         </div>
         <p className="pcb-note">
-          {pcb.w} × {pcb.h} mm, two layers. {flat.pads.length} pads, {flat.vias.length} vias.
+          {pcb.w} × {pcb.h} mm · 2 layers · {flat.pads.length} pads · {flat.vias.length} vias
         </p>
       </section>
 
@@ -305,22 +302,20 @@ function BoardPanel({ flat, violations }: { flat: Flat; violations: Violation[] 
             })
             setNote(
               a.dropped.length
-                ? `Arranged. ${a.dropped.length} part${a.dropped.length === 1 ? '' : 's'} would not fit.`
-                : 'Arranged, and the board resized to fit.',
+                ? `Arranged — ${a.dropped.length} part${a.dropped.length === 1 ? '' : 's'} did not fit`
+                : 'Arranged — board resized to fit',
             )
           }}
         >
           <IconChip size={13} />
-          Arrange the circuit
+          Auto-arrange
         </button>
         <p className="pcb-note">
-          Packs every part onto the board and sizes it to fit. It throws away the layout you have,
-          so it is for starting, not for tidying.
+          Packs every part and resizes the board to fit. Replaces the current placement.
         </p>
         {unplaced.length > 0 && (
           <p className="pcb-note warn">
-            {unplaced.length} part{unplaced.length === 1 ? ' is' : 's are'} in the build but not on the
-            board. Arrange to bring {unplaced.length === 1 ? 'it' : 'them'} on.
+            {unplaced.length} part{unplaced.length === 1 ? '' : 's'} off board — run auto-arrange
           </p>
         )}
       </section>
@@ -354,8 +349,7 @@ function BoardPanel({ flat, violations }: { flat: Flat; violations: Violation[] 
           </label>
         </div>
         <p className="pcb-note">
-          The defaults are a cheap two-layer prototype run, which is the class every hobby fab
-          quotes at its lowest price.
+          Defaults: standard two-layer prototype class.
         </p>
       </section>
 
@@ -370,7 +364,7 @@ function BoardPanel({ flat, violations }: { flat: Flat; violations: Violation[] 
         </h4>
         {violations.length === 0 ? (
           <p className="pcb-note ok">
-            <IconZap size={13} /> Every net is routed and nothing breaks a rule.
+            <IconZap size={13} /> All nets routed · no rule violations
           </p>
         ) : (
           <ul className="pcb-drc">
@@ -401,13 +395,12 @@ function BoardPanel({ flat, violations }: { flat: Flat; violations: Violation[] 
           Gerbers and drill
         </button>
         <p className="pcb-note">
-          A zip of RS-274X Gerbers and an Excellon drill file, named the way every board house
-          recognises. Open it in a Gerber viewer before you order it.
+          RS-274X Gerbers and an Excellon drill file, zipped. Verify in a Gerber viewer before
+          ordering.
         </p>
         {errors > 0 && (
           <p className="pcb-note warn">
-            {errors} error{errors === 1 ? '' : 's'} on this board. It will export, and it will come
-            back wrong.
+            {errors} error{errors === 1 ? '' : 's'} — export fabricates as drawn
           </p>
         )}
         {note && <p className="pcb-note ok">{note}</p>}

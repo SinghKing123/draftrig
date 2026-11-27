@@ -48,7 +48,7 @@ const STEPS: Step[] = [
   {
     target: '[data-tour="library"]',
     title: 'Part library',
-    body: 'Search by value, package or part number: 10k, 2020, 555. Click to place on the bench.',
+    body: 'Search by value, package or part number: 10k, 2020, 555. Click to place.',
     place: 'right',
   },
   {
@@ -79,7 +79,7 @@ const STEPS: Step[] = [
   {
     target: '[data-tour="run"]',
     title: 'Run',
-    body: 'Space also runs it. The solver steps the circuit, displays decode their own bus traffic, and parts over their ratings are flagged.',
+    body: 'Space runs it. The solver steps the circuit, displays decode their own bus traffic, and parts over their ratings are flagged.',
     place: 'bottom',
   },
 ]

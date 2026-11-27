@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import type { ModelPaint, ModelSpec } from '@/parts/kernel/types'
 import { planFit, sliceCoord } from '@/parts/kernel/modelFit'
 
@@ -33,8 +34,23 @@ interface Entry {
 const entries = new Map<string, Entry>()
 let loader: GLTFLoader | null = null
 
+/**
+ * The loader, able to read compressed geometry.
+ *
+ * Every mesh in `public/models` is stored with quantised attributes and
+ * meshopt-compressed buffers — see `tools/compress-models.mjs`, which cut
+ * the library by about two thirds without moving a vertex. A loader
+ * without the decoder reads those files as an empty scene, so this is not
+ * an optimisation that can be half-applied: the decoder and the assets go
+ * together.
+ *
+ * It costs 25 kB in the bundle and no network request, which is the
+ * reason it is meshopt rather than Draco. Draco's decoder is a WASM file
+ * that has to be fetched before the first mesh can be parsed, and the
+ * problem being solved here is bytes on arrival.
+ */
 function getLoader(): GLTFLoader {
-  if (!loader) loader = new GLTFLoader()
+  if (!loader) loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   return loader
 }
 

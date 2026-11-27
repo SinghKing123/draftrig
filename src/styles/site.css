@@ -1997,3 +1997,856 @@
   .tgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
   .btiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
 }
+
+/* ==================================================================
+   The dashboard as a conversation
+   ------------------------------------------------------------------
+   The rail lists agents and chats above the files; the middle is the
+   conversation. The transcript and its cards are the editor's own
+   components, so the editor's tokens are mapped onto this page's
+   palette here rather than the components being drawn twice.
+   ================================================================== */
+
+.dash .chat,
+.dash .drail {
+  --bg-0: var(--paper);
+  --bg-1: var(--paper);
+  --bg-2: var(--sand);
+  --tx-0: var(--ink);
+  --tx-1: var(--ink-2);
+  --tx-2: var(--ink-3, var(--ink-2));
+  --tx-3: var(--ink-4);
+  --line-2: var(--line);
+  --line-3: var(--ink-4);
+  --brand: var(--blue-deep);
+  --fs-xs: 0.72rem;
+  --fs-sm: 0.84rem;
+  --fs-md: 0.95rem;
+  --fs-lg: 1.05rem;
+}
+
+/* ---- the rail ---- */
+
+.drail-head {
+  margin: 14px 11px 4px;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+.dnew + .drail-head { margin-top: 2px; }
+.drail-chats {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  max-height: 34vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.drail-chat { display: flex; align-items: center; border-radius: var(--r-sm); }
+.drail-chat > button:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 4px 7px 11px;
+  text-align: left;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drail-chat:hover { background: var(--sand); }
+.drail-chat[data-on='true'] { background: var(--blue-wash); }
+.drail-chat[data-on='true'] > button:first-child { color: var(--blue-deep); font-weight: 650; }
+.drail-chat-x {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink-4);
+  opacity: 0;
+}
+.drail-chat:hover .drail-chat-x, .drail-chat-x:focus-visible { opacity: 1; }
+.drail-chat-x:hover { background: var(--paper); color: var(--ink); }
+
+/* ---- the middle ---- */
+
+/* The conversation runs edge to edge and scrolls inside itself, so the
+   composer stays where the hand left it. */
+.dmain[data-section='chat'] { padding: 0; overflow: hidden; display: flex; }
+
+.chat { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.chat-col { width: 100%; max-width: 760px; margin: 0 auto; }
+
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px clamp(16px, 2.6vw, 30px);
+  border-bottom: 1px solid var(--line);
+}
+.chat-head > div { flex: 1 1 auto; min-width: 0; }
+.chat-head h2 {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-head p { margin: 1px 0 0; font-size: 0.82rem; color: var(--ink-4); }
+.chat-head .btn { height: 36px; padding: 0 14px; gap: 8px; border-radius: var(--pill); font-size: 0.9rem; }
+
+.chat-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px clamp(16px, 2.6vw, 30px) 28px;
+}
+.chat-log .chat-col { display: flex; flex-direction: column; gap: 12px; }
+.chat-log .dft-ask { padding: 9px 0 9px 13px; }
+.chat-log .dft-ask p { font-size: 1.02rem; font-weight: 550; }
+.chat-log .dft-say p { font-size: 0.98rem; line-height: 1.6; }
+
+.chat-foot { padding: 0 clamp(16px, 2.6vw, 30px) 18px; }
+
+/* The composer, as the dashboard draws it: one rounded field with its
+   actions inside, rather than the editor's ruled strip. */
+.chat-box {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgba(20, 28, 38, 0.05), 0 8px 26px rgba(20, 28, 38, 0.06);
+  overflow: hidden;
+}
+.chat-box:focus-within { border-color: var(--blue-deep); }
+.chat-box .dft-compose { border: 0; padding: 12px 12px 10px 16px; background: transparent; }
+.chat-box .dft-compose textarea {
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  font-size: 1.02rem;
+  resize: none;
+}
+.chat-box .dft-staged { border: 0; padding: 12px 16px 0; }
+
+/* ---- nothing asked yet ---- */
+
+.chat-start { align-items: center; justify-content: center; padding: 24px clamp(16px, 2.6vw, 30px) 12vh; overflow-y: auto; }
+.chat-start-in { width: 100%; max-width: 680px; }
+.chat-start h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.chat-sub { margin: 10px 0 20px; max-width: 54ch; font-size: 1rem; color: var(--ink-2); }
+
+.chat-agents { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chat-agents button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  font-size: 0.88rem;
+  font-weight: 550;
+  color: var(--ink-2);
+}
+.chat-agents button:hover { background: var(--sand); color: var(--ink); }
+.chat-agents button[data-on='true'] { border-color: var(--ink); background: var(--ink); color: var(--ink-on); }
+
+.chat-openers { display: flex; flex-direction: column; gap: 2px; margin-top: 16px; }
+.chat-openers button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--r-sm);
+  text-align: left;
+  font-size: 0.93rem;
+  color: var(--ink-2);
+}
+.chat-openers button svg { flex: none; color: var(--ink-4); }
+.chat-openers button:hover { background: var(--sand); color: var(--ink); }
+
+@media (max-width: 860px) {
+  .drail-head, .drail-chats { display: none; }
+}
+
+/* ---- the canvas beside the conversation ---- */
+
+.chat-head .btn:not(.primary) { border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); }
+.chat-head .btn:not(.primary):hover:not(:disabled) { background: var(--sand); color: var(--ink); }
+
+/* The chat is a window, not a page: the transcript scrolls inside it and
+   the composer and the canvas stay put. So on this section the shell is
+   exactly the height of the screen rather than at least that. */
+.dash:has(.dmain[data-section='chat']) { height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
+.dash:has(.dmain[data-section='chat']) .dbody { min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.dash:has(.dmain[data-section='chat']) .drail { overflow-y: auto; }
+
+.chat-split { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.chat-split[data-pane='true'] { grid-template-columns: minmax(380px, 0.82fr) minmax(0, 1.18fr); }
+.chat-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+.cv {
+  min-width: 0;
+  min-height: 0;
+  margin: 12px 12px 12px 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(20, 28, 38, 0.05), 0 12px 34px rgba(20, 28, 38, 0.08);
+  animation: cv-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes cv-in { from { opacity: 0; transform: translateX(18px) scale(0.985); } }
+
+.cv-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.cv-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--sand); margin-right: auto; }
+.cv-tabs button { height: 28px; padding: 0 13px; border-radius: 7px; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
+.cv-tabs button:hover { color: var(--ink); }
+.cv-tabs button[data-on='true'] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(20, 28, 38, 0.12); }
+.cv-edit { height: 28px; padding: 0 10px; border-radius: 7px; font-size: 0.84rem; color: var(--ink-2); }
+.cv-edit:hover:not(:disabled) { background: var(--sand); color: var(--ink); }
+.cv-edit:disabled { opacity: 0.4; }
+.cv-x { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--ink-4); }
+.cv-x:hover { background: var(--sand); color: var(--ink); }
+
+.cv-body { position: relative; flex: 1 1 auto; min-height: 0; }
+.cv-stage { position: absolute; inset: 0; }
+.cv-stage[hidden] { display: block; visibility: hidden; }
+.cv-sheet {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 22px 24px;
+  background: var(--paper);
+  --bg-0: var(--paper); --bg-2: var(--sand);
+  --tx-0: var(--ink); --tx-1: var(--ink-2); --tx-2: var(--ink-2); --tx-3: var(--ink-4);
+  --line-2: var(--line); --line-3: var(--ink-4);
+  --fs-xs: 0.74rem; --fs-sm: 0.9rem;
+}
+.cv-sheet .tc-card { border: 0; padding: 0; background: transparent; }
+.cv-sheet .tc-card h4 { display: none; }
+
+.cv-foot {
+  display: flex;
+  gap: 16px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.74rem;
+  color: var(--ink-4);
+}
+.cv-foot span:last-child { margin-left: auto; color: var(--ink-2); }
+
+/* With the canvas up, the conversation is a column and reads as one. */
+.chat-split[data-pane='true'] .chat-col { max-width: 620px; }
+
+@media (max-width: 1100px) {
+  .chat-split[data-pane='true'] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 46vh; }
+  .cv { grid-row: 2; margin: 0 12px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .cv { animation: none; } }
+
+/* ==================================================================
+   The dashboard, second pass
+   ------------------------------------------------------------------
+   On a computer the dashboard is a sidebar and a page: no bar across
+   the top, the brand and the account at the two ends of the sidebar,
+   search behind Ctrl+K. A phone keeps the bar and the strip it had.
+   Light and dark are the same rules over two sets of tokens.
+   ================================================================== */
+
+.dash[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #e9ebef;
+  --ink-on: #0e1116;
+  --ink-2: #b6bcc6;
+  --ink-3: #8b93a0;
+  --ink-4: #6d7582;
+  --paper: #15181e;
+  --sand: #0e1014;
+  --sand-2: #1f232b;
+  --line: #272c35;
+  --line-2: #1c2027;
+  --blue: #4da3ff;
+  --blue-deep: #6db3ff;
+  --blue-wash: #16263b;
+  --lift-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.3);
+  --lift-2: 0 2px 6px rgba(0, 0, 0, 0.35), 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+.dash[data-theme='dark'] .card-menu-list button.danger:hover,
+.dash[data-theme='dark'] .dmenu button.danger:hover { background: #3a1c1a; color: #ff9c8f; }
+.dash[data-theme='dark'] .tcard-shot img,
+.dash[data-theme='dark'] .chat-shelf img { filter: brightness(0.92); }
+
+/* ---- the shell ---- */
+
+.dash.dash-desk,
+.dash.dash-desk:has(.dmain[data-section='chat']) { height: 100dvh; grid-template-rows: minmax(0, 1fr); background: var(--paper); }
+.dash-desk .dbody {
+  position: relative;
+  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.dash-desk[data-rail='closed'] .dbody { grid-template-columns: minmax(0, 1fr); }
+.dash-desk[data-rail='closed'] .drail { display: none; }
+
+.dash-desk .drail {
+  min-height: 0;
+  gap: 1px;
+  padding: 10px 8px 8px;
+  background: var(--sand);
+  overflow: hidden;
+}
+.drail-top { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 12px 8px; }
+.drail-top a { display: flex; }
+
+.dicon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--ink-3);
+}
+.dicon:hover { background: var(--sand-2); color: var(--ink); }
+
+.dash-desk .drail-item {
+  flex: none;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+.dash-desk .drail-item:hover { background: var(--sand-2); }
+.dash-desk .drail-item[data-on='true'] { background: var(--sand-2); color: var(--ink); font-weight: 600; }
+.dash-desk .drail-item svg { color: var(--ink-2); }
+.drail-item kbd {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.66rem;
+  color: var(--ink-4);
+  opacity: 0;
+}
+.drail-item:hover kbd, .drail-item:focus-visible kbd { opacity: 1; }
+
+.dash-desk .drail-chats {
+  display: block;
+  flex: 1 1 auto;
+  max-height: none;
+  margin: 14px -8px 0;
+  padding: 0 8px 12px;
+  overflow-y: auto;
+}
+.drail-group + .drail-group { margin-top: 16px; }
+.dash-desk .drail-head {
+  display: block;
+  margin: 0 10px 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-4);
+}
+.dash-desk .drail-chat { border-radius: 9px; }
+.dash-desk .drail-chat:hover, .dash-desk .drail-chat[data-menu='true'] { background: var(--sand-2); }
+.dash-desk .drail-chat[data-on='true'] { background: var(--sand-2); }
+.dash-desk .drail-chat > button:first-child { padding: 7px 4px 7px 10px; color: var(--ink); font-weight: 450; }
+.dash-desk .drail-chat[data-on='true'] > button:first-child { color: var(--ink); font-weight: 600; }
+.drail-chat-more {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-right: 3px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--ink-3);
+  opacity: 0;
+}
+.drail-chat:hover .drail-chat-more,
+.drail-chat[data-menu='true'] .drail-chat-more,
+.drail-chat-more:focus-visible { opacity: 1; }
+.drail-chat-more:hover { background: var(--paper); color: var(--ink); }
+.drail-chat input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 2px;
+  padding: 5px 8px;
+  border: 1px solid var(--blue);
+  border-radius: 7px;
+  outline: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.drail-foot { position: relative; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); }
+.drail-foot .drail-item { width: 100%; }
+
+/* ---- menus, the toast ---- */
+
+.dmenu {
+  position: fixed;
+  z-index: 60;
+  min-width: 176px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--lift-2);
+  animation: dmenu-in 120ms var(--ease) both;
+}
+@keyframes dmenu-in { from { opacity: 0; transform: translateY(4px); } }
+.dmenu.up { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); }
+.dmenu > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+.dmenu > button:hover { background: var(--sand); }
+.dmenu > button.danger { color: #c2372a; }
+.dmenu > button.danger:hover { background: #fff1f0; }
+.dmenu > button:disabled { opacity: 0.4; }
+.dmenu-id { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px 10px; }
+.dmenu-id b { font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+.dmenu-id span { font-size: 0.8rem; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; }
+.dmenu-seg { display: flex; gap: 2px; margin: 0 4px 6px; padding: 3px; border-radius: 9px; background: var(--sand); }
+.dmenu-seg button {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 550;
+  color: var(--ink-3);
+}
+.dmenu-seg button:hover { color: var(--ink); }
+.dmenu-seg button[data-on='true'] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(10, 20, 30, 0.14); }
+
+.dtoast {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--ink-on);
+  font-size: 0.88rem;
+  box-shadow: var(--lift-2);
+  animation: dmenu-in 160ms var(--ease) both;
+}
+.dtoast button { font-weight: 650; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- sidebar shut ---- */
+
+.dopen { position: absolute; top: 10px; left: 10px; z-index: 5; display: flex; gap: 2px; }
+.dash-desk[data-rail='closed'] .chat-head { padding-left: 88px; }
+.dash-desk[data-rail='closed'] .dmain:not([data-section='chat']) { padding-top: 58px; }
+
+/* ---- the pages that are not the conversation ---- */
+
+.dfind {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 1 240px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink-3);
+}
+.dfind:focus-within { border-color: var(--blue); }
+.dfind input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 0.88rem; }
+.dcard-theme { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 0.92rem; font-weight: 550; }
+
+/* ---- the conversation ---- */
+
+.dash-desk .chat-head { gap: 6px; height: 52px; padding: 0 14px; border-bottom: 0; }
+.chat-title {
+  max-width: 46%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-title:hover { background: var(--sand); }
+.chat-name {
+  width: min(360px, 46%);
+  padding: 5px 9px;
+  border: 1px solid var(--blue);
+  border-radius: 8px;
+  outline: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+.chat-meta { font-size: 0.8rem; color: var(--ink-4); white-space: nowrap; }
+.chat-head .chat-head-acts { flex: none; display: flex; gap: 4px; margin-left: auto; }
+.chat-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 550;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.chat-act:hover { background: var(--sand); color: var(--ink); }
+.chat-act[data-on='true'] { background: var(--sand-2); color: var(--ink); }
+
+.dash-desk .chat-log { padding-top: 14px; }
+.dash-desk .chat-log .chat-col { gap: 14px; }
+
+/* What you said, as a bubble on your side of the page. */
+.dash-desk .chat-log .dft-ask {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+  align-items: center;
+  max-width: 84%;
+  margin-top: 10px;
+  padding: 0;
+  border-left: 0;
+}
+.dash-desk .chat-log .dft-ask-body { padding: 10px 16px; border-radius: 20px; background: var(--sand-2); }
+.dash-desk .chat-log .dft-ask p { font-size: 0.98rem; font-weight: 450; }
+.dash-desk .chat-log .dft-revert { opacity: 0; }
+.dash-desk .chat-log .dft-ask:hover .dft-revert, .dash-desk .chat-log .dft-revert:focus-visible { opacity: 1; }
+.dash-desk .chat-log .dft-say p { color: var(--ink); }
+
+.dash-desk .chat-foot { position: relative; }
+.chat-down {
+  position: absolute;
+  top: -48px;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink-2);
+  box-shadow: var(--lift-1);
+}
+.chat-down:hover { color: var(--ink); background: var(--sand); }
+
+/* The composer. */
+.dash-desk .chat-box { overflow: visible; border-radius: 22px; }
+.dash-desk .chat-box:focus-within { border-color: var(--ink-4); }
+.dash-desk .chat-box .dft-compose { padding: 12px 10px 10px 16px; border-radius: 22px; }
+.dash-desk .chat-box .dft-compose textarea { min-height: 28px; max-height: 220px; font-size: 1rem; line-height: 1.5; }
+.dash-desk .chat-box .dft-actions { margin-top: 8px; margin-left: -8px; }
+.dash-desk .chat-box .dft-hint { visibility: hidden; }
+.dash-desk .chat-box .btn.primary.icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--ink-on);
+}
+.dash-desk .chat-box .btn.primary.icon:disabled { opacity: 0.25; }
+.dash-desk .chat-box .btn.ghost.icon { width: 32px; height: 32px; border-radius: 50%; }
+
+.apick { position: relative; }
+.apick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--pill);
+  font-size: 0.86rem;
+  font-weight: 550;
+  color: var(--ink-2);
+}
+.apick-btn:hover, .apick-btn[aria-expanded='true'] { background: var(--sand); color: var(--ink); }
+.apick-btn svg:last-child { transform: rotate(90deg); opacity: 0.6; }
+.apick-list {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  width: 320px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--lift-2);
+  animation: dmenu-in 120ms var(--ease) both;
+}
+.apick-list button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 9px;
+  text-align: left;
+  color: var(--ink);
+}
+.apick-list button:hover { background: var(--sand); }
+.apick-list button > svg { flex: none; color: var(--ink-2); }
+.apick-list span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.apick-list b { font-size: 0.9rem; font-weight: 600; }
+.apick-list small { font-size: 0.8rem; line-height: 1.35; color: var(--ink-3); }
+
+/* ---- nothing asked yet ---- */
+
+.dash-desk .chat-start { padding-bottom: 8vh; }
+.dash-desk .chat-start-in { max-width: 720px; }
+.dash-desk .chat-start h1 { margin-bottom: 26px; text-align: center; font-size: clamp(1.8rem, 3vw, 2.2rem); font-weight: 650; }
+.dash-desk .chat-openers { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+.dash-desk .chat-openers button {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+.dash-desk .chat-openers button:hover { background: var(--sand); color: var(--ink); }
+.chat-shelf { margin-top: 44px; }
+.chat-shelf > p { margin: 0 2px 10px; font-size: 0.82rem; font-weight: 600; color: var(--ink-4); }
+.chat-shelf > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.chat-shelf button { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.chat-shelf img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: transform 180ms var(--ease);
+}
+.chat-shelf button:hover img { transform: translateY(-2px); }
+.chat-shelf span { padding: 0 2px; font-size: 0.86rem; font-weight: 550; color: var(--ink-2); }
+.chat-shelf button:hover span { color: var(--ink); }
+.chat-demo { margin: 26px 0 0; text-align: center; font-size: 0.8rem; color: var(--ink-4) !important; }
+
+/* ---- the canvas, and the edge you drag ---- */
+
+.dash-desk .chat-split[data-pane='true'] {
+  grid-template-columns: minmax(360px, 1fr) 12px calc(var(--cv, 0.56) * 100%);
+}
+.chat-grip { position: relative; cursor: col-resize; touch-action: none; }
+.chat-grip::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 4px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 4px;
+  background: var(--line);
+  transition: background 140ms var(--ease), height 140ms var(--ease);
+}
+.chat-grip:hover::after, .chat-grip:active::after { background: var(--ink-4); height: 72px; margin-top: -36px; }
+.dash-desk .cv { margin: 0 12px 12px 0; }
+
+/* ---- search over everything ---- */
+
+.pal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(10, 14, 20, 0.4);
+  backdrop-filter: blur(2px);
+  animation: pal-fade 120ms linear both;
+}
+@keyframes pal-fade { from { opacity: 0; } }
+.pal {
+  width: min(620px, 92vw);
+  margin: 14vh auto 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--lift-2);
+  overflow: hidden;
+}
+.pal-in { display: flex; align-items: center; gap: 11px; padding: 14px 16px; border-bottom: 1px solid var(--line); color: var(--ink-3); }
+.pal-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 1rem; }
+.pal-in kbd, .pal-list em {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-style: normal;
+  color: var(--ink-4);
+}
+.pal-list { max-height: min(52vh, 420px); overflow-y: auto; padding: 6px; }
+.pal-head { margin: 8px 10px 4px; font-size: 0.74rem; font-weight: 600; color: var(--ink-4) !important; }
+.pal-list button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 9px;
+  text-align: left;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+.pal-list button svg { flex: none; color: var(--ink-3); }
+.pal-list button span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-list button[data-on='true'] { background: var(--sand); }
+.pal-none { margin: 0; padding: 22px 12px; text-align: center; font-size: 0.9rem; color: var(--ink-3) !important; }
+
+/* ---- a narrow window: the sidebar lies over the page ---- */
+
+@media (max-width: 900px) {
+  .dash-desk .dbody { grid-template-columns: minmax(0, 1fr); }
+  .dash-desk .drail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: 272px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+    padding: 10px 8px 8px;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+    box-shadow: var(--lift-2);
+  }
+  .dash-desk .drail-head, .dash-desk .drail-chats { display: block; }
+  .chat-shelf > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) {
+  .dash-desk .chat-split[data-pane='true'] { grid-template-columns: minmax(0, 1fr); }
+  .chat-grip { display: none; }
+  .dash-desk .cv { margin: 0 12px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dmenu, .dtoast, .apick-list, .pal-scrim { animation: none; }
+  .chat-shelf img, .chat-grip::after { transition: none; }
+}
+
+/* ---- the empty page, third pass: a greeting, the box, three ideas,
+        four templates. Nothing centred that is not a single line. ---- */
+
+/* !important because the logo sets its own display inline. */
+.dash[data-theme='light'] .only-dark { display: none !important; }
+.dash[data-theme='dark'] .only-light { display: none !important; }
+
+.dash-desk .chat-start { padding-top: 6vh; padding-bottom: 6vh; }
+.dash-desk .chat-start-in { max-width: 760px; }
+.chat-hello { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 30px; }
+.dash-desk .chat-hello h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 3vw, 2.35rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+.dash-desk .chat-start .chat-box {
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgba(10, 20, 30, 0.04), 0 14px 40px rgba(10, 20, 30, 0.07);
+}
+.dash-desk .chat-start .chat-box .dft-compose textarea { min-height: 56px; font-size: 1.04rem; }
+
+.chat-ideas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.chat-ideas button {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 96px;
+  padding: 13px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: left;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+  transition: background 140ms var(--ease), border-color 140ms var(--ease);
+}
+.chat-ideas button svg { align-self: flex-end; transform: rotate(-135deg); color: var(--ink-4); }
+.chat-ideas button:hover { background: var(--sand); border-color: var(--ink-4); color: var(--ink); }
+.chat-ideas button:hover svg { color: var(--ink); }
+
+.dash-desk .chat-shelf { margin-top: 40px; }
+.chat-shelf header { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 12px; }
+.chat-shelf header p { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--ink) !important; }
+.chat-shelf header button { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; font-size: 0.84rem; color: var(--ink-3); }
+.chat-shelf header button:hover { color: var(--ink); }
+.chat-shelf > div button { gap: 0; }
+.chat-shelf img { aspect-ratio: 16 / 10; border-radius: 14px; background: #eceef1; }
+.chat-shelf > div span { margin-top: 9px; font-weight: 600; color: var(--ink); }
+.chat-shelf small { padding: 0 2px; font-size: 0.78rem; color: var(--ink-3); }
+
+/* ---- template cards: a photograph on a light ground, the same in
+        every card ---- */
+
+.tcard-shot { background: #eceef1; border-radius: 14px; }
+.tgrid { gap: 22px 16px; }
+.dash[data-theme='dark'] .tcard-shot img,
+.dash[data-theme='dark'] .chat-shelf img { filter: brightness(0.9); }
+
+@media (max-width: 900px) {
+  .chat-ideas { grid-template-columns: minmax(0, 1fr); }
+  .chat-ideas button { min-height: 0; flex-direction: row; align-items: center; }
+}
+
+/* ---- the 3D preview, in the light dashboard ----
+   It was drawn dark whatever the theme, which made the one picture on a
+   light page a black box. In light it is a studio sweep instead. */
+.dash:not([data-theme='dark']) .bp { background: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #eef0f4 55%, #dfe3ea 100%); }
+.dash:not([data-theme='dark']) .bp-wait { color: #6d7582; }
+.dash:not([data-theme='dark']) .bp-views,
+.dash:not([data-theme='dark']) .bp-tools button { background: rgba(255, 255, 255, 0.82); box-shadow: 0 0 0 1px rgba(14, 17, 22, 0.1); }
+.dash:not([data-theme='dark']) .bp-views button,
+.dash:not([data-theme='dark']) .bp-tools button { color: #4a5261; }
+.dash:not([data-theme='dark']) .bp-views button:hover,
+.dash:not([data-theme='dark']) .bp-tools button:hover { color: #0e1116; }
+.dash:not([data-theme='dark']) .bp-views button[data-on='true'] { background: #0e1116; color: #fff; }
+.dash:not([data-theme='dark']) .bp-tools button[data-live='true'] { color: #12804a; }
+.dash:not([data-theme='dark']) .bp-hint { color: #8b93a0; }
+.dash:not([data-theme='dark']) .tc-still { background: #eceff3; }
+.dash:not([data-theme='dark']) .tc-still-wait { background: linear-gradient(100deg, #e4e7ec 30%, #f3f5f8 50%, #e4e7ec 70%) 0 0 / 200% 100%; }
+.dash:not([data-theme='dark']) .tc-still-cap { color: #2a303a; }
+.dash:not([data-theme='dark']) .tc-still-cap em { color: #6d7582; }

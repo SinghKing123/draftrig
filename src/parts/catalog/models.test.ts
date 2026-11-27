@@ -39,10 +39,15 @@ const MAX_TRIS = 40_000
 /*
  * Extensions the loader cannot read (no decoder is registered), or that cost
  * a whole extra render pass of the scene for one part (transmission).
+ *
+ * Meshopt is not on this list any more, and is in fact what every file is
+ * stored with: both loaders register its decoder (scene/modelCache and
+ * routes/lp/floor/scene), and tools/compress-models.mjs halved the library
+ * with it. Draco stays banned — its decoder is a WASM file to fetch, and
+ * nothing here serves one.
  */
 const BANNED_EXT = [
   'KHR_draco_mesh_compression',
-  'EXT_meshopt_compression',
   'KHR_texture_basisu',
   'KHR_materials_pbrSpecularGlossiness',
   'KHR_materials_transmission',

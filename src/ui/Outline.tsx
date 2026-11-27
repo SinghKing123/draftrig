@@ -92,7 +92,7 @@ export function Outline() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a part in this build…"
+          placeholder="Find a part…"
           spellCheck={false}
         />
         {query && (
@@ -106,8 +106,8 @@ export function Outline() {
         {rows.length === 0 && (
           <div className="lib-empty">
             {doc.order.length === 0
-              ? 'Nothing in the build yet. Add a part from the Parts tab.'
-              : `Nothing in this build matches “${query}”.`}
+              ? 'No parts — add one from the Parts tab'
+              : `No match for “${query}”`}
           </div>
         )}
 

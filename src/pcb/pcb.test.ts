@@ -244,7 +244,7 @@ describe('arranging', () => {
     const nets = buildNets(doc)
     const v = checkBoard(pcb, flatten(doc, pcb, nets), nets)
     expect(v.filter((x) => x.title.includes('overlaps'))).toHaveLength(0)
-    expect(v.filter((x) => x.title.includes('over the edge'))).toHaveLength(0)
+    expect(v.filter((x) => x.title.includes('outside edge keep-out'))).toHaveLength(0)
   })
 
   it('keeps a part whose body is not centred on its pads inside the board', () => {
@@ -401,7 +401,7 @@ describe('the rule check', () => {
     const { doc, pcb } = laidOut()
     const nets = buildNets(doc)
     const v = checkBoard(pcb, flatten(doc, pcb, nets), nets)
-    expect(v.some((x) => x.severity === 'error' && x.title.includes('not routed'))).toBe(true)
+    expect(v.some((x) => x.severity === 'error' && x.title.includes('unrouted'))).toBe(true)
   })
 
   it('reports copper of two nets that touches as a short', () => {
@@ -434,7 +434,7 @@ describe('the rule check', () => {
 
     const nets = buildNets(doc)
     const v = checkBoard(pcb, flatten(doc, pcb, nets), nets)
-    const close = v.filter((x) => x.title === 'Too close')
+    const close = v.filter((x) => x.title === 'Clearance violation')
     expect(close.length).toBeGreaterThan(0)
     expect(close.every((x) => x.severity === 'warning')).toBe(true)
   })
@@ -445,7 +445,7 @@ describe('the rule check', () => {
     pcb.placements[id] = { ...pcb.placements[id], x: pcb.w / 2 }
     const nets = buildNets(doc)
     const v = checkBoard(pcb, flatten(doc, pcb, nets), nets)
-    expect(v.some((x) => x.title.includes('over the edge'))).toBe(true)
+    expect(v.some((x) => x.title.includes('outside edge keep-out'))).toBe(true)
   })
 
   it('reports two parts in the same place', () => {

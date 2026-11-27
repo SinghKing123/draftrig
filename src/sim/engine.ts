@@ -275,7 +275,7 @@ class SimEngine {
         issues.push({
           severity: 'error',
           connectionId: w.connectionId,
-          message: `Wire carries ${eng(Math.abs(i), 'A')}, above the ${eng(w.ampacity, 'A')} rating for this gauge.`,
+          message: `Overcurrent — ${eng(Math.abs(i), 'A')} through a ${eng(w.ampacity, 'A')} conductor`,
         })
       }
     }
@@ -299,7 +299,7 @@ class SimEngine {
           issues.push({
             severity: 'error',
             instanceId: d.instanceId,
-            message: `LED is drawing ${eng(drive, 'A')}, over its 30 mA maximum. It will fail. Add or increase the series resistor.`,
+            message: `LED overcurrent — ${eng(drive, 'A')}, 30 mA maximum · add or raise the series resistor`,
           })
         }
       }
@@ -319,13 +319,13 @@ class SimEngine {
           issues.push({
             severity: 'error',
             instanceId: id,
-            message: `${inst.name} is dissipating ${eng(p, 'W')} in a ${rating} W part. Use a larger package.`,
+            message: `Overpower — ${eng(p, 'W')} in a ${rating} W part`,
           })
         } else if (p > rating * 0.7) {
           issues.push({
             severity: 'warning',
             instanceId: id,
-            message: `${inst.name} runs at ${Math.round((p / rating) * 100)} % of its power rating, it will get hot.`,
+            message: `${Math.round((p / rating) * 100)} % of power rating`,
           })
         }
       }
@@ -352,13 +352,13 @@ class SimEngine {
           issues.push({
             severity: 'error',
             instanceId: id,
-            message: `${inst.name} is carrying ${eng(a, 'A')} through a ${rated} A rating. Move something onto another circuit.`,
+            message: `Overcurrent — ${eng(a, 'A')} through a ${rated} A rating`,
           })
         } else if (a > rated * 0.8) {
           issues.push({
             severity: 'warning',
             instanceId: id,
-            message: `${inst.name} is at ${Math.round((a / rated) * 100)} % of its ${rated} A rating.`,
+            message: `${Math.round((a / rated) * 100)} % of ${rated} A rating`,
           })
         }
       }
@@ -372,13 +372,13 @@ class SimEngine {
           issues.push({
             severity: 'error',
             instanceId: id,
-            message: `${inst.name} is reverse-biased at ${eng(-v, 'V')}. Electrolytics vent when installed backwards.`,
+            message: `Reverse bias — ${eng(-v, 'V')} on a polarised capacitor`,
           })
         } else if (v > vmax) {
           issues.push({
             severity: 'error',
             instanceId: id,
-            message: `${inst.name} sees ${eng(v, 'V')} across a ${vmax} V part.`,
+            message: `Overvoltage — ${eng(v, 'V')} across a ${vmax} V part`,
           })
         }
       }

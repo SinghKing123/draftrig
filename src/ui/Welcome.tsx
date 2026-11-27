@@ -51,7 +51,7 @@ export function Welcome({
           </p>
           <div className="welcome-actions">
             <button className="btn primary lg" onClick={onTour}>
-              <IconPlay size={12} /> Take the tour
+              <IconPlay size={12} /> Interface tour
             </button>
             <button className="btn lg" onClick={onSkip}>
               Skip
@@ -69,7 +69,7 @@ export function Welcome({
   return (
     <div className="welcome-scrim">
       <div className="welcome starters">
-        <h2>Start with something that already works</h2>
+        <h2>Example builds</h2>
 
         <div className="starter-list">
           {STARTERS.map((s) => (
@@ -84,7 +84,7 @@ export function Welcome({
         </div>
 
         <button className="btn lg wide" onClick={onClose}>
-          Start from an empty bench
+          Start from an empty document
         </button>
       </div>
     </div>

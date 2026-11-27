@@ -206,7 +206,7 @@ describe('reference node', () => {
     // The supply's negative rail must still become 0 V, or every reading in
     // the document would float.
     expect(nl.circuit.voltage(nl.nodeOf.get(portKey(sup, 'p'))!)).toBeCloseTo(9, 1)
-    expect(nl.warnings.some((w) => /not connected/i.test(w))).toBe(true)
+    expect(nl.warnings.some((w) => /unconnected/i.test(w))).toBe(true)
   })
 
   it('uses a Ground part once it is wired', () => {

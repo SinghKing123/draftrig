@@ -268,7 +268,7 @@ export function Library() {
           <div>
             <div className="lib-section">
               <span>{results.length} result{results.length === 1 ? '' : 's'}</span>
-              <span className="lib-count">↵ places the first</span>
+              <span className="lib-count">↵ places top hit</span>
             </div>
             {results.map((def) => (
               <PartRow key={def.id} def={def} onPlace={place} />
@@ -278,9 +278,9 @@ export function Library() {
 
         {results.length === 0 && (
           <div className="lib-empty">
-            Nothing matches “{query}”.
+            No match for “{query}”
             <br />
-            Try a value like <b>10k</b>, a package like <b>2020</b>, or a function like <b>switch</b>.
+            Try a value (<b>10k</b>), a package (<b>2020</b>) or a function (<b>switch</b>)
           </div>
         )}
 
@@ -294,7 +294,7 @@ export function Library() {
                   setRecent([])
                   writeJson(RECENT_KEY, [])
                 }}
-                title="Forget the recent list"
+                title="Clear recent"
               >
                 Clear
               </button>

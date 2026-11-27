@@ -202,3 +202,34 @@ export const IconDesktop = (p: IconProps) => (
     <path d="M6 14h4M8 11v3" />
   </S>
 )
+
+/** Attach a file. A clip, because every composer in the world draws one. */
+export const IconClip = (p: IconProps) => (
+  <S {...p}>
+    <path d="M9.6 4.2 4.9 8.9a2.1 2.1 0 0 0 3 3l5.1-5.1a3.4 3.4 0 0 0-4.8-4.8L3 7.2a4.7 4.7 0 0 0 6.6 6.6l3-3" />
+  </S>
+)
+
+/** Send what has been typed. */
+export const IconSend = (p: IconProps) => (
+  <S {...p}><path d="M2.4 8h9.4M8.4 4.4 12 8l-3.6 3.6" /></S>
+)
+
+export const IconPanel = (p: IconProps) => (
+  <S {...p}><rect x="1.9" y="2.6" width="12.2" height="10.8" rx="2" /><path d="M6 2.6v10.8" /></S>
+)
+export const IconMore = (p: IconProps) => (
+  <S {...p}><path d="M3.6 8h.01M8 8h.01M12.4 8h.01" strokeWidth={2.2} /></S>
+)
+export const IconPin = (p: IconProps) => (
+  <S {...p}><path d="M9.6 1.9l4.5 4.5-2 .6-2.3 2.3.2 2.9-1.2 1.2-2.6-2.6-3.6 3.6M6.2 10.8 3.6 8.200 4.800 7l2.900.2L10 4.900l.6-2" /></S>
+)
+export const IconCheck = (p: IconProps) => (
+  <S {...p}><path d="M3.200 8.400l3.100 3.100 6.500-7" /></S>
+)
+export const IconArrowDown = (p: IconProps) => (
+  <S {...p}><path d="M8 3.200v9.600M4 8.800l4 4 4-4" /></S>
+)
+export const IconCompose = (p: IconProps) => (
+  <S {...p}><path d="M7.200 2.800H4a1.400 1.400 0 0 0-1.400 1.400V12A1.400 1.400 0 0 0 4 13.400h7.800A1.400 1.400 0 0 0 13.200 12V8.800" /><path d="M11.700 2.300a1.300 1.300 0 0 1 1.900 1.900L8.400 9.400l-2.500.6.600-2.500 5.200-5.200Z" /></S>
+)

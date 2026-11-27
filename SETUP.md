@@ -90,7 +90,7 @@ Four files matter here, all of them already in place:
 | `public/_headers` | Caches fingerprinted assets forever and `index.html` never, so a deploy is visible immediately and repeat visits are instant. |
 | `.nvmrc` | Pins Node 20 for the build. Cloudflare's default is older and the build fails on it. |
 | `package-lock.json` | Cloudflare runs `npm ci`, which installs exactly this and fails if it disagrees with `package.json`. Commit it whenever you add a dependency. |
-| `functions/api/ai.ts` | The assistant's proxy (step 3d). Cloudflare runs `functions/` before static files, so `/api/ai` is not swallowed by the catch-all above. |
+| `worker/index.ts` | Everything under `/api`: Drafter's model proxy, credits and billing (steps 3d and 5). `run_worker_first` in `wrangler.jsonc` sends `/api/*` here before the static files, so the route is not swallowed by the catch-all above. |
 
 `vercel.json` and `netlify.toml` are still there and still correct. They cost
 nothing and mean you are not locked in.
@@ -157,32 +157,82 @@ anywhere near the front end; that one bypasses every policy.
 
 **Cost:** free. Supabase's free tier covers 50,000 monthly active users.
 
-### 3d. Optional: let the assistant run on your key
+### 3d. Turn on Drafter, the build assistant
 
-By default each visitor pastes their own Anthropic API key, which stays in their
-browser and costs you nothing. That is the right setting for a side project, and
-you can skip this section entirely.
+Drafter is the chat on the dashboard and the panel on the right of the editor.
+You describe a build and it searches the catalogue, places the parts, runs the
+wires, reads the netlist back and simulates it.
 
-If you would rather the assistant just work for everyone, `functions/api/ai.ts`
-proxies requests so one key can live on the server:
+It runs on Claude. Skip this section and nothing breaks: the chat follows a
+prepared tour and the rest of the editor is unaffected.
+
+**How use is limited.** Every reply from the model costs credits, and each
+account has an allowance: 40 a day on Free, 3,000 a month on Draftrig Pro.
+
+- The count lives in your Supabase database. A browser can read its own
+  count and change nothing.
+- Before the model is called, the server sets credits aside for the reply.
+  Afterwards it charges what the reply really cost. Two requests sent at the
+  same moment cannot both spend the same last credit.
+- A reply is never longer than the credits left can pay for.
+- One account can have two replies in progress at once, no more.
+- There is a total for everyone: 20,000 credits a day (about $80 on the
+  default model). When it is reached Drafter stops until the next day. Change
+  it in the `drafter_settings` table.
+- Every charge is a row in `drafter_ledger`, with the model and token counts,
+  so you can see exactly where credits went.
+
+**On your machine**
 
 1. Get a key at [console.anthropic.com](https://console.anthropic.com).
-2. On Cloudflare, add two variables to the Pages project:
-   - `ANTHROPIC_API_KEY` — click **Encrypt** so it is stored as a secret. This
-     one is never sent to the browser.
-   - `VITE_AI_ENDPOINT` = `/api/ai`
-3. Redeploy.
+2. Open `.env` yourself and add it, **without** a `VITE_` prefix (that prefix
+   would publish it in the site's code):
 
-**Cost: this one is not free, and it is the only thing here that is not.** You
-are paying per request, for anyone who finds your site. Before turning it on,
-set a monthly spend limit in the Anthropic console — that is the backstop that
-turns a bad day into a broken feature rather than a bill. The proxy pins the
-model, the token cap and the tool on the server precisely so the endpoint cannot
-be repurposed as a general-purpose proxy for someone else's traffic, but it does
-not stop somebody hammering the assistant itself.
+   ```
+   ANTHROPIC_API_KEY=your key here
+   ```
+3. Restart `npm run dev`.
+4. Check it: `curl localhost:5173/api/drafter` answers `{"configured":true,...}`.
 
-Set `VITE_AI_ENDPOINT` and forget the key and nothing breaks: the proxy answers
-501, and the editor falls back to asking the visitor for their own key.
+On localhost, with no database set up, credits are counted in memory so you can
+try it. Add `DRAFTER_DEV_PLAN=pro` to `.env` to see the Pro side.
+
+**On the deployed site**
+
+1. In Supabase, open **SQL Editor**, paste the whole of `supabase/schema.sql`
+   and run it. It is safe to run again; it adds the tables that count credits.
+2. Give the Worker the key and three database values. Two are the ones the
+   site is built with (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`). The
+   third is the `service_role` key from Supabase's **Project Settings → API**:
+   it is what lets the server, and only the server, write the count. It can
+   write anything in the database, so it goes into this command and nowhere
+   else. Each command asks you to paste the value; it is never written to a
+   file:
+
+   ```
+   npx wrangler secret put ANTHROPIC_API_KEY
+   npx wrangler secret put SUPABASE_URL
+   npx wrangler secret put SUPABASE_ANON_KEY
+   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   ```
+
+If the model key is set and any database value is missing, Drafter stays
+switched off on the deployed site. That is deliberate: nothing would be
+counting.
+
+**What it costs you.** One credit is about a thousand tokens of input, with
+output weighted five times, which is how Claude is priced. On the default
+model, Claude Opus 5.5, a credit costs you roughly $0.004:
+
+| Plan | Allowance | Most one account can cost you |
+| --- | --- | --- |
+| Free | 40 credits a day | about $0.16 a day |
+| Pro | 3,000 credits a month | about $12 a month |
+
+Set `ANTHROPIC_MODEL` to `claude-sonnet-5-5` and both figures halve. To change
+an allowance, edit the row in the `drafter_plans` table in Supabase; it applies
+at once. Set a monthly spend limit in the Anthropic console as well, so the
+worst case is a paused feature and not a bill.
 
 ---
 
@@ -224,17 +274,51 @@ HTTPS is issued automatically and renews itself. You never touch a certificate.
 
 ---
 
-## 5. Later: charging for it
+## 5. Draftrig Pro, the paid plan
 
-Nothing here is needed yet, but the shape is already in place. `profiles.plan`
-exists in the schema and defaults to `'free'`. When you are ready:
+The code for a paid plan is in place and switched off until you give it a
+Stripe account. Until then the plans dialog says "Coming soon".
 
-- Add Stripe Checkout for a subscription.
-- Have Stripe's webhook set `profiles.plan` to `'pro'`.
-- Gate whatever you decide to gate on that column.
+1. Make an account at [stripe.com](https://stripe.com). Start in **test mode**.
+2. When Stripe asks how to manage tax, fraud and disputes, choose **Let us
+   handle it** (Managed Payments). Stripe becomes the seller of record: it
+   charges and files sales tax and VAT everywhere, screens for fraud and
+   answers disputes, for an extra 3.5% per payment. The checkout code expects
+   this. To sell without it, set the secret `STRIPE_MANAGED_PAYMENTS` to `off`.
+3. **Product catalogue → Add product**: "Draftrig Pro", a recurring monthly
+   price in USD. Give the product a **tax code** marked "Eligible for Managed
+   Payments"; "Software as a service (SaaS) - personal use" fits. Without one
+   the checkout will not open. A heavy user can cost you $12 a month and
+   Stripe keeps about 6.4% plus 30 cents, so price it at $19 or more. Copy
+   the price's id; it starts with `price_`.
+4. **Developers → Webhooks → Add endpoint**, with the address
+   `https://draftrig.com/api/billing/webhook` and these three events:
+   `checkout.session.completed`, `customer.subscription.updated`,
+   `customer.subscription.deleted`. Stripe then shows a signing secret.
+5. **Developers → API keys → Create restricted key**, allowing only Checkout
+   Sessions (write), Customer portal (write), Subscriptions (read) and
+   Customers (read). Use this as `STRIPE_SECRET_KEY`. If it ever leaks it
+   cannot move money. (If checkout answers with a permissions error, Stripe
+   names the missing permission; add that one.)
+6. Set the three secrets. Either paste each into Cloudflare's dashboard
+   (**Workers & Pages → the project → Settings → Variables and Secrets →
+   Add → Secret**), which keeps them off your computer entirely, or use the
+   commands, which ask you to paste the value:
 
-Deciding *what* to charge for is the hard part, and it needs real users first.
-Resist doing it early.
+   ```
+   npx wrangler secret put STRIPE_SECRET_KEY
+   npx wrangler secret put STRIPE_WEBHOOK_SECRET
+   npx wrangler secret put STRIPE_PRICE_ID
+   ```
+
+How it works: Upgrade sends a signed-in person to Stripe's checkout. When they
+pay, Stripe calls the webhook, the Worker checks Stripe's signature and writes
+their row in the `subscriptions` table, and their allowance becomes Pro's.
+Cancelling or a failed payment puts them back on Free. Nobody can write that
+table from a browser.
+
+Test it with Stripe's test card before switching Stripe to live mode. This part
+has not been run against a real Stripe account yet; see the note in the tests.
 
 ---
 

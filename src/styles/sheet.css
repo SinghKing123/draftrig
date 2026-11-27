@@ -359,3 +359,92 @@
 .sheet-empty .sheet-btn { width: auto; }
 
 .sheet :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ==================================================================
+   Ask
+   ------------------------------------------------------------------
+   Drafter on the sheet. A thumb-sized target, text big enough to read
+   held at arm's length, and a field pinned where a phone keyboard
+   expects to find one — at the bottom of the thing it types into.
+   ================================================================== */
+
+.sheet-ask { padding-top: 18px; }
+
+.sheet-ask-head {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--tx-2);
+}
+
+.sheet-ask-opener {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 8px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--tx-1);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.sheet-ask-opener:active { background: var(--bg-3, var(--bg-2)); }
+
+.sheet-ask-turn { margin-bottom: 22px; }
+.sheet-ask-turn p {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--tx-1);
+}
+.sheet-ask-q {
+  padding-left: 12px;
+  border-left: 2px solid var(--brand);
+  color: var(--tx-0) !important;
+  font-weight: 550;
+}
+.sheet-ask-err { color: var(--warn, #e0a33a) !important; }
+.sheet-ask-wait { color: var(--tx-3) !important; }
+
+/*
+ * The field sits above the keyboard rather than scrolling away under it.
+ *
+ * `position: sticky` on the bottom, inside the sheet's own scroll, is
+ * what keeps a composer reachable on a phone without a fixed bar that
+ * covers the answer being read.
+ */
+.sheet-ask-form {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, var(--bg-0) 18%);
+}
+.sheet-ask-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* 16px or iOS zooms the page in when the field takes focus. */
+  font-size: 16px;
+  padding: 13px 15px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--bg-1);
+  color: var(--tx-0);
+  font-family: inherit;
+}
+.sheet-ask-form input:focus { outline: none; border-color: var(--brand); }
+.sheet-ask-form button {
+  flex: none;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: var(--brand);
+  color: #fff;
+}
+.sheet-ask-form button:disabled { opacity: 0.4; }

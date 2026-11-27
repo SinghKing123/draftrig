@@ -1,0 +1,72 @@
+/*
+ * The short film at /short. A 9:16 frame, 540 CSS pixels wide, filmed at
+ * three times that. Development only.
+ */
+
+.sh { position: fixed; inset: 0; overflow: hidden; background: #0d0f14; font-family: Archivo, system-ui, sans-serif; }
+.sh-stage { position: absolute; inset: 0; }
+.sh-stage canvas { display: block; }
+
+.sh-flash { position: absolute; inset: 0; background: #fff6e0; pointer-events: none; }
+.sh-card { position: absolute; inset: 0; background: #090b10; pointer-events: none; }
+
+/* The narration, three words at a time, where a thumb is not. */
+.sh-words {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 25%;
+  margin: 0;
+  padding: 0 30px;
+  text-align: center;
+  font-size: 45px;
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #fff;
+  -webkit-text-stroke: 9px #0a0a0c;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 16px rgba(0, 0, 0, 0.55);
+  transform-origin: 50% 60%;
+}
+.sh-words b { font-weight: 900; color: #ffd21f; }
+
+.sh-meter {
+  position: absolute;
+  top: 11%;
+  left: 50%;
+  width: 330px;
+  margin-left: -165px;
+  padding: 16px 20px 15px;
+  border-radius: 20px;
+  background: rgba(12, 14, 19, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sh-meter span { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(255, 255, 255, 0.62); }
+.sh-meter strong { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 58px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: #44e08a; }
+.sh-meter strong i { margin-left: 8px; font-style: normal; font-size: 24px; font-weight: 500; color: rgba(255, 255, 255, 0.7); }
+.sh-meter[data-over] strong { color: #ff4d3d; }
+.sh-bar { position: relative; height: 9px; margin-top: 7px; border-radius: 9px; background: rgba(255, 255, 255, 0.14); }
+.sh-bar i { display: block; height: 100%; border-radius: 9px; background: #44e08a; }
+.sh-meter[data-over] .sh-bar i { background: #ff4d3d; }
+/* 20 mA, on a bar that runs to 60. */
+.sh-bar u { position: absolute; left: 33.3%; top: -4px; bottom: -4px; width: 2px; background: #fff; }
+.sh-meter small { font-size: 13px; color: rgba(255, 255, 255, 0.62); padding-left: calc(33.3% - 44px); }
+
+.sh-name {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-bottom: 6%;
+}
+.sh-name span { font-size: 23px; font-weight: 500; letter-spacing: 0.01em; color: rgba(255, 255, 255, 0.72); }

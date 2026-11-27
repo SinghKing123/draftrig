@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CreditsMeter, PlanCard, PlansDialog } from '@/ui/Credits'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BRAND, pageTitle } from '@/brand'
 import { Wordmark, LogoMark } from '@/ui/Logo'
 import {
-  IconBox, IconChevron, IconCopy, IconGrid, IconList, IconPencil, IconPlus,
-  IconSearch, IconSpark, IconTrash, IconX,
+  IconBox, IconChevron, IconCopy, IconDesktop, IconGrid, IconList, IconMoon, IconPanel, IconPencil,
+  IconPlus, IconSearch, IconSpark, IconSun, IconTrash, IconX,
 } from '@/ui/Icons'
 import { displayName, initials, useAuth } from '@/auth/AuthProvider'
 import { devUserOn } from '@/auth/devUser'
@@ -29,7 +30,45 @@ import { isPhone } from '@/ui/device'
  * screenful. Templates is the gallery.
  */
 
-type Section = 'home' | 'builds' | 'templates' | 'account'
+/*
+ * The conversation, and the rail's list of them.
+ *
+ * Lazy, and never asked for on a phone: behind this import are the tools
+ * an agent edits a build with, and behind those the part builder and the
+ * solver. A phone reads builds as a sheet and does not edit them, so its
+ * dashboard is the files and the templates, as it was.
+ */
+const ChatView = lazy(() => import('./dash/Chat').then((m) => ({ default: m.ChatView })))
+const ChatRail = lazy(() => import('./dash/Chat').then((m) => ({ default: m.ChatRail })))
+
+const Palette = lazy(() => import('./dash/Palette'))
+
+/** Light, dark, or whatever the machine is set to. */
+type Theme = 'light' | 'dark' | 'system'
+const THEME_KEY = 'draftrig.dash.theme.v1'
+const RAIL_KEY = 'draftrig.dash.rail.v1'
+const THEMES: { id: Theme; label: string; icon: typeof IconBox }[] = [
+  { id: 'light', label: 'Light', icon: IconSun },
+  { id: 'dark', label: 'Dark', icon: IconMoon },
+  { id: 'system', label: 'System', icon: IconDesktop },
+]
+
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+function store(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* private window: it simply will not be remembered */
+  }
+}
+
+type Section = 'chat' | 'home' | 'builds' | 'templates' | 'account'
 
 const SECTIONS: { id: Section; label: string; icon: typeof IconBox }[] = [
   { id: 'home', label: 'Home', icon: IconSpark },
@@ -88,7 +127,7 @@ function TemplateCard({ s, onOpen }: { s: Starter; onOpen: (id: string) => void 
   return (
     <button className="tcard" onClick={() => onOpen(s.id)}>
       <span className="tcard-shot">
-        <img src={`/presets/${s.id}.jpg`} alt="" loading="lazy" width={760} height={475} />
+        <img src={`/thumbs/${s.id}.jpg`} alt="" loading="lazy" width={1280} height={800} />
       </span>
       <span className="tcard-name">{s.title}</span>
       <span className="tcard-kind">{s.kind === 'circuit' ? 'Circuit' : 'Fabrication'}</span>
@@ -234,9 +273,61 @@ export function Dashboard() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
 
+  /*
+   * A phone opens builds as a sheet to read (see routes/BuildSheet), not
+   * as an editor. Decided here, ahead of the section, because it decides
+   * what the front of the dashboard is: a conversation on a computer, the
+   * files on a phone.
+   */
+  const [phone] = useState(isPhone)
+  const front: Section = phone ? 'home' : 'chat'
+
   const section = (SECTIONS.find((s) => s.id === params.get('s'))?.id
-    ?? (params.get('s') === 'account' ? 'account' : 'home')) as Section
-  const go = (s: Section) => setParams(s === 'home' ? {} : { s }, { replace: true })
+    ?? (params.get('s') === 'account' ? 'account' : front)) as Section
+  const go = (s: Section) => setParams(s === front ? {} : { s }, { replace: true })
+
+  const [theme, setTheme] = useState<Theme>(() => {
+    const t = stored(THEME_KEY)
+    return t === 'light' || t === 'dark' ? t : 'system'
+  })
+  const [sysDark, setSysDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const on = () => setSysDark(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  const dark = theme === 'dark' || (theme === 'system' && sysDark)
+  const chooseTheme = (t: Theme) => {
+    setTheme(t)
+    store(THEME_KEY, t)
+  }
+
+  /* The sidebar starts shut on a narrow window, where it would sit over
+     the page, and otherwise wherever it was left. */
+  const [rail, setRail] = useState(() => window.innerWidth > 900 && stored(RAIL_KEY) !== 'closed')
+  const toggleRail = useCallback(() => {
+    setRail((r) => {
+      store(RAIL_KEY, r ? 'closed' : 'open')
+      return !r
+    })
+  }, [])
+  const [palette, setPalette] = useState(false)
+  const [acct, setAcct] = useState(false)
+  const acctRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!acct) return
+    const down = (e: MouseEvent) => {
+      if (acctRef.current && !acctRef.current.contains(e.target as Node)) setAcct(false)
+    }
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setAcct(false)
+    window.addEventListener('mousedown', down)
+    window.addEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('mousedown', down)
+      window.removeEventListener('keydown', key)
+    }
+  }, [acct])
 
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>('recent')
@@ -264,6 +355,9 @@ export function Dashboard() {
   useEffect(() => {
     document.title = pageTitle('Dashboard')
     refresh()
+    /* A chat that builds something files it as a build; see state/drafter. */
+    window.addEventListener('draftrig:projects', refresh)
+    return () => window.removeEventListener('draftrig:projects', refresh)
   }, [refresh])
 
   // Slash goes to the search box, escape comes back out of it.
@@ -271,28 +365,31 @@ export function Dashboard() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
-      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) {
-        const box = document.querySelector<HTMLInputElement>('.dsearch input')
+      const mod = e.ctrlKey || e.metaKey
+      if (mod && !phone && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPalette((p) => !p)
+      } else if (mod && !phone && !e.shiftKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault()
+        toggleRail()
+      } else if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) {
+        const box = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+          '.dsearch input, .dfind input, .chat-box textarea',
+        )
         if (!box) return
         e.preventDefault()
         box.focus()
         box.select()
-      } else if (e.key === 'Escape' && typing && el?.closest('.dsearch')) {
+      } else if (e.key === 'Escape' && typing && el?.closest('.dsearch, .dfind')) {
         ;(el as HTMLInputElement).blur()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [phone, toggleRail])
 
   const startBlank = () => navigate(`/app/${newProjectId()}`)
 
-  /*
-   * A phone opens builds as a sheet to read (see routes/BuildSheet), not
-   * as an editor, so an empty bench is nothing it can use. The offers to
-   * start one are left out there rather than leading to a blank page.
-   */
-  const [phone] = useState(isPhone)
 
   /* A template opens through the editor's own ?start= route rather than being
      built and saved here. It is an example you are looking at, and it becomes
@@ -369,75 +466,183 @@ export function Dashboard() {
    */
   if (loading) return <div className="root-wait" />
 
+  const find = phone ? null : (
+    <label className="dfind">
+      <IconSearch size={13} />
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={section === 'templates' ? 'Search templates' : 'Search builds'}
+        autoComplete="off"
+        spellCheck={false}
+        aria-label="Search"
+      />
+    </label>
+  )
+
   return (
-    <div className="dash site">
-      <header className="dtop">
-        <Link to="/" state={{ fromApp: true }} className="dtop-brand" aria-label={BRAND.name}>
-          <Wordmark size={22} />
-        </Link>
+    <div
+      className={`dash site ${phone ? 'dash-phone' : 'dash-desk'}`}
+      data-theme={dark ? 'dark' : 'light'}
+      data-rail={rail ? 'open' : 'closed'}
+    >
+      {phone && (
+        <header className="dtop">
+          <Link to="/" state={{ fromApp: true }} className="dtop-brand" aria-label={BRAND.name}>
+            <Wordmark size={22} onDark={dark} />
+          </Link>
 
-        <label className="dsearch">
-          <IconSearch size={14} />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={section === 'templates' ? 'Search templates' : 'Search your builds'}
-            autoComplete="off"
-            spellCheck={false}
-            aria-label="Search"
-          />
-          {q ? (
-            <button className="dsearch-x" onClick={() => setQ('')} aria-label="Clear">
-              <IconX size={11} />
-            </button>
-          ) : (
-            <kbd>/</kbd>
-          )}
-        </label>
+          <label className="dsearch">
+            <IconSearch size={14} />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={section === 'templates' ? 'Search templates' : 'Search your builds'}
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="Search"
+            />
+            {q ? (
+              <button className="dsearch-x" onClick={() => setQ('')} aria-label="Clear">
+                <IconX size={11} />
+              </button>
+            ) : null}
+          </label>
 
-        <div className="grow" />
-        {devUserOn() && <span className="dash-fake">Pretend account</span>}
-        <button
-          className="dtop-acct"
-          onClick={() => switchTo('account')}
-          aria-label="Account"
-          data-on={section === 'account'}
-        >
-          <span className="acct-avatar">{user ? initials(user) : '?'}</span>
-        </button>
-      </header>
+          <div className="grow" />
+          {devUserOn() && <span className="dash-fake">Pretend account</span>}
+          <button
+            className="dtop-acct"
+            onClick={() => switchTo('account')}
+            aria-label="Account"
+            data-on={section === 'account'}
+          >
+            <span className="acct-avatar">{user ? initials(user) : '?'}</span>
+          </button>
+        </header>
+      )}
 
       <div className="dbody">
-        <nav className="drail" aria-label="Sections">
-          {!phone && (
-            <button className="dnew" onClick={startBlank}>
-              <IconPlus size={14} /> New build
+        {phone ? (
+          <nav className="drail" aria-label="Sections">
+            {SECTIONS.map((s) => (
+              <button
+                key={s.id}
+                className="drail-item"
+                data-on={section === s.id}
+                onClick={() => switchTo(s.id)}
+              >
+                <s.icon size={14} />
+                <span>{s.label}</span>
+                {s.id === 'builds' && items && <em>{items.length}</em>}
+              </button>
+            ))}
+            <button className="drail-item" data-on={section === 'account'} onClick={() => switchTo('account')}>
+              <span className="acct-avatar sm">{user ? initials(user) : '?'}</span>
+              <span>{user ? displayName(user) : 'Not signed in'}</span>
             </button>
-          )}
-          {SECTIONS.map((s) => (
-            <button
-              key={s.id}
-              className="drail-item"
-              data-on={section === s.id}
-              onClick={() => switchTo(s.id)}
-            >
-              <s.icon size={14} />
-              <span>{s.label}</span>
-              {s.id === 'builds' && items && <em>{items.length}</em>}
-            </button>
-          ))}
-          <div className="grow" />
-          <button
-            className="drail-item"
-            data-on={section === 'account'}
-            onClick={() => switchTo('account')}
-          >
-            <span className="acct-avatar sm">{user ? initials(user) : '?'}</span>
-            <span>{user ? displayName(user) : 'Not signed in'}</span>
-          </button>
-        </nav>
+          </nav>
+        ) : (
+          <nav className="drail" aria-label="Sidebar">
+            <div className="drail-top">
+              <Link to="/" state={{ fromApp: true }} aria-label={BRAND.name}>
+                <Wordmark size={20} onDark={dark} />
+              </Link>
+              <button className="dicon" onClick={toggleRail} aria-label="Hide the sidebar" title="Hide sidebar · Ctrl B">
+                <IconPanel size={16} />
+              </button>
+            </div>
 
-        <main className="dmain">
+            <Suspense fallback={null}>
+              <ChatRail
+                onGo={() => switchTo('chat')}
+                current={section === 'chat'}
+                nav={
+                  <>
+                    <button className="drail-item" onClick={() => setPalette(true)}>
+                      <IconSearch size={15} />
+                      <span>Search</span>
+                      <kbd>Ctrl K</kbd>
+                    </button>
+                    {SECTIONS.filter((s) => s.id !== 'home').map((s) => (
+                      <button
+                        key={s.id}
+                        className="drail-item"
+                        data-on={section === s.id}
+                        onClick={() => switchTo(s.id)}
+                      >
+                        <s.icon size={15} />
+                        <span>{s.label}</span>
+                        {s.id === 'builds' && items && items.length ? <em>{items.length}</em> : null}
+                      </button>
+                    ))}
+                  </>
+                }
+              />
+            </Suspense>
+
+            <div className="drail-foot" ref={acctRef}>
+              <CreditsMeter />
+              {acct && (
+                <div className="dmenu up" role="menu">
+                  <div className="dmenu-id">
+                    <b>{user ? displayName(user) : 'Not signed in'}</b>
+                    <span>{user ? user.email : 'Builds save in this browser'}</span>
+                  </div>
+                  <div className="dmenu-seg" role="radiogroup" aria-label="Theme">
+                    {THEMES.map((t) => (
+                      <button
+                        key={t.id}
+                        role="radio"
+                        aria-checked={theme === t.id}
+                        data-on={theme === t.id}
+                        onClick={() => chooseTheme(t.id)}
+                      >
+                        <t.icon size={13} /> {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => {
+                      setAcct(false)
+                      switchTo('account')
+                    }}
+                  >
+                    Account
+                  </button>
+                  {user ? (
+                    <button onClick={() => void signOut()}>Sign out</button>
+                  ) : enabled ? (
+                    <button onClick={() => navigate('/signin')}>Sign in</button>
+                  ) : null}
+                </div>
+              )}
+              <button className="drail-item" data-on={section === 'account'} onClick={() => setAcct((a) => !a)}>
+                <span className="acct-avatar sm">{user ? initials(user) : '?'}</span>
+                <span>{user ? displayName(user) : 'Not signed in'}</span>
+                {devUserOn() && <em>Pretend</em>}
+              </button>
+            </div>
+          </nav>
+        )}
+
+        {!phone && !rail && (
+          <div className="dopen">
+            <button className="dicon" onClick={toggleRail} aria-label="Show the sidebar" title="Show sidebar · Ctrl B">
+              <IconPanel size={16} />
+            </button>
+            <button className="dicon" onClick={() => setPalette(true)} aria-label="Search" title="Search · Ctrl K">
+              <IconSearch size={15} />
+            </button>
+          </div>
+        )}
+
+        <main className="dmain" data-section={section}>
+          {section === 'chat' && (
+            <Suspense fallback={<div className="root-wait" />}>
+              <ChatView />
+            </Suspense>
+          )}
           {section === 'home' && (
             <>
               {/*
@@ -490,7 +695,7 @@ export function Dashboard() {
                   <p className="dmuted">Loading…</p>
                 ) : items.length === 0 ? (
                   <div className="dempty">
-                    <LogoMark size={32} />
+                    <LogoMark size={32} onDark={dark} />
                     <h3>Nothing here yet</h3>
                     <div className="dempty-row">
                       {!phone && <button className="cta primary small" onClick={startBlank}>Start a blank build</button>}
@@ -508,6 +713,7 @@ export function Dashboard() {
             <section className="dsec">
               <div className="dsec-head">
                 <h2>Your builds</h2>
+                {find}
                 <div className="dseg">
                   {SORTS.map((o) => (
                     <button key={o.id} data-on={sort === o.id} onClick={() => setSort(o.id)}>
@@ -529,7 +735,7 @@ export function Dashboard() {
                 <p className="dmuted">Loading…</p>
               ) : items.length === 0 ? (
                 <div className="dempty">
-                  <LogoMark size={32} />
+                  <LogoMark size={32} onDark={dark} />
                   <h3>Nothing here yet</h3>
                   <div className="dempty-row">
                     {!phone && <button className="cta primary small" onClick={startBlank}>Start a blank build</button>}
@@ -548,6 +754,7 @@ export function Dashboard() {
             <section className="dsec">
               <div className="dsec-head">
                 <h2>Templates</h2>
+                {find}
                 <div className="dseg">
                   {(['all', 'circuit', 'build'] as const).map((k) => (
                     <button key={k} data-on={kind === k} onClick={() => setKind(k)}>
@@ -570,6 +777,17 @@ export function Dashboard() {
           {section === 'account' && (
             <section className="dsec narrow">
               <div className="dsec-head"><h2>Account</h2></div>
+              <div className="dcard dcard-theme">
+                <span>Appearance</span>
+                <div className="dseg">
+                  {THEMES.map((t) => (
+                    <button key={t.id} data-on={theme === t.id} onClick={() => chooseTheme(t.id)}>
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {user ? <PlanCard /> : null}
               {user ? (
                 <div className="dcard">
                   <div className="dcard-id">
@@ -583,7 +801,6 @@ export function Dashboard() {
                     {devUserOn() && (
                       <div><dt>This account</dt><dd>Pretend, for development</dd></div>
                     )}
-                    <div><dt>Plan</dt><dd>Free</dd></div>
                     <div><dt>Builds</dt><dd>{items?.length ?? '—'}</dd></div>
                     <div><dt>In your account</dt><dd>{items?.filter((p) => p.remote).length ?? '—'}</dd></div>
                   </dl>
@@ -609,6 +826,19 @@ export function Dashboard() {
           )}
         </main>
       </div>
+
+      <PlansDialog />
+      {palette && !phone && (
+        <Suspense fallback={null}>
+          <Palette
+            builds={items ?? []}
+            onClose={() => setPalette(false)}
+            onSection={(sec) => switchTo(sec)}
+            onTheme={() => chooseTheme(dark ? 'light' : 'dark')}
+            onRail={toggleRail}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -62,11 +62,8 @@ export function CodeBoards() {
         {boards.length === 0 ? (
           <div className="code-none">
             <IconWarning size={15} />
-            <p>Nothing on this bench runs a program.</p>
-            <p className="sub">
-              Add a controller — an Uno, a Nano, a Pico or an ESP board — from the parts library in
-              Build.
-            </p>
+            <p>No programmable board</p>
+            <p className="sub">Add an MCU board — Uno, Nano, Pico or ESP — in Build</p>
           </div>
         ) : (
           boards.map((b) => (
@@ -109,11 +106,11 @@ export function CodeCentre() {
     <div className="code-centre">
       <div className="code-none">
         <IconChip size={18} />
-        <p>No board selected.</p>
+        <p>No board selected</p>
         <p className="sub">
           {boards.length
-            ? 'Pick one on the left.'
-            : 'This bench has no controller on it yet. Add an Uno, a Nano, a Pico or an ESP board in Build.'}
+            ? 'Select a board from the list'
+            : 'No MCU in this document — add an Uno, Nano, Pico or ESP board in Build'}
         </p>
       </div>
     </div>

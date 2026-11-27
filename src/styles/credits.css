@@ -1,0 +1,187 @@
+/*
+ * Credits and Pro. Shown in the dashboard and in the editor, which
+ * name their colours differently, so every value here falls back from one
+ * set to the other.
+ */
+
+.cr-meter, .cr-chip, .cr-card, .cr-dialog {
+  --cr-ink: var(--ink, var(--tx-0, #14171c));
+  --cr-ink-2: var(--ink-3, var(--tx-2, #6b7280));
+  --cr-bg: var(--paper, var(--bg-1, #fff));
+  --cr-bg-2: var(--sand, var(--bg-2, #f3f4f6));
+  --cr-line: var(--line, var(--line-2, #e2e5ea));
+  --cr-go: var(--blue, var(--sel, #2f7df6));
+  --cr-low: #d9822b;
+}
+
+.cr-bar { display: block; height: 4px; border-radius: 4px; background: var(--cr-line); overflow: hidden; }
+.cr-bar i { display: block; height: 100%; border-radius: 4px; background: var(--cr-go); transition: width 0.4s ease; }
+[data-low] .cr-bar i { background: var(--cr-low); }
+
+/* ---- the meter, in the sidebar ---- */
+.cr-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 11px 12px 10px;
+  border: 1px solid var(--cr-line);
+  border-radius: 12px;
+  background: var(--cr-bg);
+  color: var(--cr-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s, background 0.16s;
+}
+.cr-meter:hover { border-color: var(--cr-ink-2); }
+.cr-meter-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; }
+.cr-meter-top b { font-weight: 650; }
+.cr-meter-top em { font-style: normal; color: var(--cr-ink-2); font-variant-numeric: tabular-nums; }
+.cr-meter small { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--cr-ink-2); }
+.cr-meter small u { text-decoration: none; font-weight: 650; color: var(--cr-go); }
+
+/* ---- the chip, in the editor's chat ---- */
+.cr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  border: 1px solid var(--cr-line);
+  border-radius: 99px;
+  background: none;
+  color: var(--cr-ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.cr-chip:hover { color: var(--cr-ink); border-color: var(--cr-ink-2); }
+.cr-chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: conic-gradient(var(--cr-go) calc(var(--share) * 360deg), var(--cr-line) 0);
+}
+.cr-chip[data-low] i { background: conic-gradient(var(--cr-low) calc(var(--share) * 360deg), var(--cr-line) 0); }
+
+/* ---- buttons ---- */
+.cr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 15px;
+  border: 1px solid var(--cr-line);
+  border-radius: 10px;
+  background: var(--cr-bg);
+  color: var(--cr-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s, opacity 0.16s;
+}
+.cr-btn:hover { border-color: var(--cr-ink-2); }
+.cr-btn:disabled { opacity: 0.6; cursor: default; }
+.cr-btn-go { border-color: var(--cr-ink); background: var(--cr-ink); color: var(--cr-bg); }
+.cr-btn-go:hover { opacity: 0.88; }
+
+/* ---- the card, on the account page ---- */
+.cr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--cr-line);
+  border-radius: 14px;
+  background: var(--cr-bg);
+  color: var(--cr-ink);
+}
+.cr-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cr-card-head div { display: flex; flex-direction: column; gap: 2px; }
+.cr-card-head span { font-size: 12.5px; color: var(--cr-ink-2); }
+.cr-card-head b { font-size: 20px; font-weight: 680; letter-spacing: -0.02em; }
+.cr-card-use { display: flex; flex-direction: column; gap: 9px; font-size: 14px; }
+.cr-card-use b { font-variant-numeric: tabular-nums; }
+.cr-card-use .cr-bar { height: 6px; }
+.cr-card-use small { font-size: 12.5px; line-height: 1.5; color: var(--cr-ink-2); }
+.cr-why { margin: 0; font-size: 13px; color: var(--cr-low); }
+
+/* ---- the plans dialog ---- */
+.cr-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 10, 14, 0.5);
+  backdrop-filter: blur(3px);
+  animation: cr-fade 0.16s ease both;
+}
+.cr-dialog {
+  position: relative;
+  width: min(720px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 30px 30px 28px;
+  border: 1px solid var(--cr-line);
+  border-radius: 20px;
+  background: var(--cr-bg);
+  color: var(--cr-ink);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  animation: cr-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes cr-fade { from { opacity: 0; } }
+@keyframes cr-rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+.cr-dialog h2 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; color: var(--cr-ink); }
+.cr-lede { margin: 6px 0 22px; font-size: 14.5px; color: var(--cr-ink-2); }
+.cr-x {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--cr-ink-2);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cr-x:hover { background: var(--cr-bg-2); color: var(--cr-ink); }
+.cr-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cr-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--cr-line);
+  border-radius: 16px;
+}
+.cr-plan-up { border-color: var(--cr-go); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cr-go) 14%, transparent); }
+.cr-plan h3 { margin: 0; font-size: 15px; font-weight: 650; color: var(--cr-ink); }
+.cr-amount { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.025em; }
+.cr-plan ul { flex: 1; margin: 4px 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; line-height: 1.45; color: var(--cr-ink-2); }
+.cr-plan li { padding-left: 18px; position: relative; }
+.cr-plan li::before { content: ''; position: absolute; left: 2px; top: 0.5em; width: 7px; height: 4px; border-left: 1.6px solid var(--cr-go); border-bottom: 1.6px solid var(--cr-go); rotate: -45deg; }
+.cr-tag { display: flex; align-items: center; height: 36px; font-size: 13px; font-weight: 600; color: var(--cr-ink-2); white-space: pre; }
+.cr-dialog .cr-why { margin-top: 14px; }
+
+@media (max-width: 620px) {
+  .cr-dialog { padding: 24px 18px 20px; border-radius: 18px; }
+  .cr-plans { grid-template-columns: 1fr; }
+  .cr-plan ul { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-scrim, .cr-dialog { animation: none; }
+}
+
+/* ---- notes in the conversation that ask for something ---- */
+.dft-note-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 9px; }
+
+.cr-card + .dcard { margin-top: 14px; }

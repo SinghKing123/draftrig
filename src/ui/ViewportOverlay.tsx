@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Rig } from './Rig'
 import {
   IconEye, IconEyeOff, IconFrame, IconGrid, IconHelp, IconMagnet, IconCursor,
   IconMove, IconRotate, IconRuler,
@@ -14,15 +13,24 @@ import { useModalHud } from '@/scene/ModalTransform'
 import { useDiagnostics } from '@/scene/diagnostics'
 import { getPart } from '@/parts/kernel/registry'
 
+/*
+ * The mode hints, written the way a tool writes them.
+ *
+ * A status line is a readout, not an explanation: it names the mode, the
+ * operation and the key that ends it, in that order, and says nothing
+ * else. The sentences these replaced read as though the editor were
+ * narrating itself to a beginner, which is the wrong register for a line
+ * that sits in the viewport all day.
+ */
 const MODE_HINT: Record<string, React.ReactNode> = {
   wire: (
     <>
-      <b>Wire mode</b>, click a terminal, then click another to join them. <kbd>Esc</kbd> cancels.
+      <b>Wire</b> · terminal → terminal · <kbd>Esc</kbd> cancel
     </>
   ),
   sim: (
     <>
-      <b>Simulate</b>, <kbd>Space</kbd> runs it. Click any terminal to put it on the scope.
+      <b>Simulate</b> · <kbd>Space</kbd> run/pause · click a terminal to probe
     </>
   ),
 }
@@ -55,8 +63,8 @@ function PendingHint() {
   const port = def?.ports(inst.params).find((p) => p.id === pending.portId)
   return (
     <div className="vp-hint pending">
-      Running a wire from <b>{inst?.name ?? 'a part'}</b>
-      {port ? <> · <b>{port.label}</b></> : null}. Click the other end, or <kbd>Esc</kbd> to drop it.
+      Wire from <b>{inst?.name ?? 'part'}</b>
+      {port ? <> · <b>{port.label}</b></> : null} — click second terminal · <kbd>Esc</kbd> cancel
     </div>
   )
 }
@@ -82,13 +90,13 @@ const NAV_ROWS: { how: React.ReactNode; what: string }[] = [
   { how: <><b>Right-drag</b></>, what: 'Pan' },
   { how: <><b>Scroll</b></>, what: 'Zoom to pointer' },
   { how: <kbd>F</kbd>, what: 'Frame selection' },
-  { how: <span className="nav-axes"><i style={{ background: '#FF6B6B' }} /><i style={{ background: '#3DD68C' }} /><i style={{ background: '#4C8DFF' }} /></span>, what: 'Axis marker for an orthographic view' },
+  { how: <span className="nav-axes"><i style={{ background: '#FF6B6B' }} /><i style={{ background: '#3DD68C' }} /><i style={{ background: '#4C8DFF' }} /></span>, what: 'Axis gizmo — orthographic views' },
 ]
 
 function NavHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null
   return (
-    <div className="nav-help" role="dialog" aria-label="Moving around the view">
+    <div className="nav-help" role="dialog" aria-label="Navigation">
       <div className="nav-head">
         Navigation
         <button className="btn ghost icon sm" onClick={onClose} aria-label="Close">
@@ -175,8 +183,7 @@ function DiagnosticsPanel() {
         ))}
       </dl>
       <p className="diag-note">
-        Watch for a number that keeps climbing while you work, or a worst frame in
-        the hundreds. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> closes this.
+        <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> closes
       </p>
     </div>
   )
@@ -285,7 +292,7 @@ export function ViewportOverlay({
           <button
             className="btn ghost icon"
             data-on={dragStyle === 'direct'}
-            title="Drag (W) — press a part and it follows the pointer. No handles to miss."
+            title="Drag (W) — move with the pointer"
             aria-pressed={dragStyle === 'direct'}
             onClick={() => setDragStyle('direct')}
           >
@@ -294,7 +301,7 @@ export function ViewportOverlay({
           <button
             className="btn ghost icon"
             data-on={dragStyle === 'handles' && transformMode === 'move'}
-            title="Move (G) — drag an axis to slide along it. A press on the part only selects it."
+            title="Move (G) — axis handles"
             aria-pressed={dragStyle === 'handles' && transformMode === 'move'}
             onClick={() => { setDragStyle('handles'); setTransformMode('move') }}
           >
@@ -303,7 +310,7 @@ export function ViewportOverlay({
           <button
             className="btn ghost icon"
             data-on={dragStyle === 'handles' && transformMode === 'rotate'}
-            title="Rotate (R) — drag a ring to turn about that axis."
+            title="Rotate (R) — axis rings"
             aria-pressed={dragStyle === 'handles' && transformMode === 'rotate'}
             onClick={() => { setDragStyle('handles'); setTransformMode('rotate') }}
           >
@@ -321,7 +328,7 @@ export function ViewportOverlay({
         <button
           className="btn ghost icon"
           data-on={ruler}
-          title="Measure (M) — click two points for the distance between them. Points snap to corners and terminals."
+          title="Measure (M) — point to point, snaps to corners and terminals"
           aria-pressed={ruler}
           onClick={toggleRuler}
         >
@@ -333,7 +340,7 @@ export function ViewportOverlay({
         <button
           className="btn ghost icon"
           data-on={snap.enabled}
-          title={`Snapping is ${snap.enabled ? 'on' : 'off'}: parts land on a ${snap.grid} mm grid and jump to nearby terminals`}
+          title={`Snap ${snap.enabled ? 'on' : 'off'} — ${snap.grid} mm grid, terminal snap`}
           onClick={() => setSnap({ enabled: !snap.enabled })}
         >
           <IconMagnet />
@@ -368,10 +375,10 @@ export function ViewportOverlay({
           * point of a preset.
           */}
         <span className="vp-views" role="group" aria-label="Standard views">
-          <button className="vp-view" title="Look straight down" onClick={() => setStandardView('top')}>Top</button>
-          <button className="vp-view" title="Look at the front" onClick={() => setStandardView('front')}>Front</button>
-          <button className="vp-view" title="Right view" onClick={() => setStandardView('right')}>Side</button>
-          <button className="vp-view" title="Isometric view" onClick={() => setStandardView('iso')}>3D</button>
+          <button className="vp-view" title="Top — orthographic" onClick={() => setStandardView('top')}>Top</button>
+          <button className="vp-view" title="Front — orthographic" onClick={() => setStandardView('front')}>Front</button>
+          <button className="vp-view" title="Side — orthographic" onClick={() => setStandardView('right')}>Side</button>
+          <button className="vp-view" title="Isometric" onClick={() => setStandardView('iso')}>3D</button>
         </span>
 
         {/* Named rather than drawn. "Fit" is the control people look for by
@@ -404,7 +411,7 @@ export function ViewportOverlay({
           style={{ width: 106, height: 'var(--ctl-h)' }}
           value={view.quality}
           onChange={(e) => pinQuality(e.target.value as 'off' | 'balanced' | 'high')}
-          title="Render quality. Drop this if the view feels slow."
+          title="Render quality"
         >
           <option value="high">High</option>
           <option value="balanced">Balanced</option>
@@ -416,8 +423,8 @@ export function ViewportOverlay({
         <button
           className="btn ghost icon"
           data-on={navOpen}
-          title="How to move around the view"
-          aria-label="How to move around the view"
+          title="Navigation"
+          aria-label="Navigation"
           onClick={() => setNavOpen((v) => !v)}
         >
           <IconHelp />
@@ -441,14 +448,14 @@ export function ViewportOverlay({
       {empty && firstVisit && (
         <div className="empty-state">
           <div className="empty-hint">
-            {/* The one place in the editor he appears: an empty document is
-                the only screen here with nothing on it to look at. */}
-            <Rig size={86} mood="idle" className="empty-rig" />
-            <p>Empty bench.</p>
-            <p className="sub">Place a part from the library.</p>
+            {/* No mascot here. An empty document in an editor states what
+                it holds and what puts something in it; a cartoon waving in
+                the viewport is a different product's idea of a start. */}
+            <p>Empty document</p>
+            <p className="sub">Place a part from the library</p>
             <div className="empty-actions">
               <button className="btn primary" onClick={onExamples}>Open an example</button>
-              <button className="btn" onClick={onReplayTour}>Show me around</button>
+              <button className="btn" onClick={onReplayTour}>Interface tour</button>
             </div>
           </div>
         </div>

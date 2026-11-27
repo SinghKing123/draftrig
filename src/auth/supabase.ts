@@ -47,6 +47,9 @@ export function provideAccessToken(fn: TokenSource): void {
   tokenSource = fn
 }
 
+/** The current Auth0 token, for the site's own API. Null when signed out. */
+export const authToken = (): Promise<string | null> => tokenSource().catch(() => null)
+
 export const supabase: SupabaseClient | null = cloudConfigured
   ? createClient(url!, anonKey!, {
       // No session of its own to persist, refresh, or parse out of the URL.

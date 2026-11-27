@@ -277,7 +277,7 @@ export function buildNetlist(doc: Doc): Netlist {
     strandedGround = true
   }
   if (strandedGround && !groundKey) {
-    warnings.push('The Ground part is not connected to anything, wire it to your supply’s negative terminal.')
+    warnings.push('Ground is unconnected — wire it to the supply’s negative terminal')
   }
 
   if (!groundKey) {
@@ -286,7 +286,7 @@ export function buildNetlist(doc: Doc): Netlist {
     if (src && src.model.type === 'vsource') {
       groundKey = portKey(src.instanceId, src.model.b)
       if (!strandedGround) {
-        warnings.push('No ground part found, using the first source’s negative terminal as 0 V.')
+        warnings.push('No ground part — using the first source’s negative terminal as 0 V')
       }
     }
   }
@@ -328,8 +328,8 @@ export function buildNetlist(doc: Doc): Netlist {
     const anyBehaviour = pending.find((p) => p.behaviour?.ref)
     if (anyBehaviour?.behaviour?.ref) {
       groundKey = portKey(anyBehaviour.instanceId, anyBehaviour.behaviour.ref)
-      warnings.push('Nothing in this circuit is marked as ground, so voltages are measured against ' +
-        `${anyBehaviour.instanceId === '' ? 'a part' : 'the first part'}'s reference pin. Add a Ground part to choose the reference yourself.`)
+      warnings.push('No ground reference — voltages are measured against the first part’s ' +
+        'reference pin. Add a Ground part to set the reference.')
     }
   }
 
@@ -409,13 +409,13 @@ export function buildNetlist(doc: Doc): Netlist {
 
   // 7. Diagnostics.
   if (!groundKey && solved.length) {
-    errors.push('This circuit has no 0 V reference. Add a Ground part or connect a supply’s negative terminal.')
+    errors.push('No 0 V reference — add a Ground part or connect a supply’s negative terminal')
   }
   const hasSupply =
     pending.some((p) => p.model.type === 'vsource') ||
     instances.some((inst) => (getPart(inst.defId)?.electrical?.supplies?.length ?? 0) > 0)
   if (!hasSupply && solved.length) {
-    warnings.push('No power source in the circuit, every node will read 0 V.')
+    warnings.push('No power source — every node reads 0 V')
   }
 
   const netMembers = new Map<number, string[]>()

@@ -290,11 +290,11 @@ export function BomTab() {
       className="bom-tab"
       data-open={open}
       onClick={toggle}
-      title={open ? 'Close the bill of materials' : 'What this build costs, and what to order'}
+      title={open ? 'Close the bill of materials' : 'Open the bill of materials'}
       aria-expanded={open}
     >
       <IconList size={13} />
-      <span>BOM generator</span>
+      <span>Bill of materials</span>
     </button>
   )
 }
@@ -346,10 +346,8 @@ export function BomPanel() {
       {!rows.length ? (
         <div className="bom-blank">
           <IconList size={22} />
-          <p>Nothing on the bench yet.</p>
-          <p className="sub">
-            Place a part and it appears here, with its price, its mass and its part number.
-          </p>
+          <p>No parts</p>
+          <p className="sub">Parts appear here with price, mass and part number</p>
         </div>
       ) : (
         <>
@@ -406,8 +404,7 @@ export function BomPanel() {
           </div>
 
           <p className="bom-foot">
-            Typical single-unit trade prices, for telling a ten dollar idea from a two hundred
-            dollar one. They are not quotes.
+            Typical single-unit trade prices. Indicative only — not quotes.
           </p>
         </>
       )}

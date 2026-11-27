@@ -9,6 +9,7 @@ import { Arcs, Grid } from './lp/Paper'
 import { Typer } from './lp/Typer'
 import { Steps } from './lp/Steps'
 import { Floor } from './lp/Floor'
+import { AgentShow } from './lp/AgentShow'
 import { Screens } from './lp/Screens'
 import { Library } from './lp/Library'
 import { Gallery } from './lp/Gallery'
@@ -127,6 +128,23 @@ export function Landing() {
               Buy nothing.
             </Reveal>
           </h1>
+          {wide && (
+            <>
+              <Reveal now delay={260}>
+                <p className="dr-hero-sub">
+                  Describe a build or lay it out by hand. Wire it, program it and run it in the browser.
+                </p>
+              </Reveal>
+              <Reveal now delay={340} className="dr-cta">
+                <Link className="dr-btn dr-btn-go" to="/projects">
+                  Open the editor<span className="arr" aria-hidden="true" />
+                </Link>
+                <a className="dr-btn dr-btn-ghost" href="#agent">
+                  See the agent work
+                </a>
+              </Reveal>
+            </>
+          )}
         </div>
 
         {/*
@@ -178,6 +196,20 @@ export function Landing() {
           </div>
         )}
       </header>
+
+      {/* ---- how you get a build: you ask for it ---- */}
+      <section className="dr-sec dr-sec-agent" id="agent">
+        <div className="dr-w">
+          <Reveal>
+            <h2>Describe it. Drafter builds it.</h2>
+            <p className="dr-agent-intro">
+              An agent in the editor that places parts, runs wires and checks its own work, in the build you
+              have open.
+            </p>
+            <AgentShow />
+          </Reveal>
+        </div>
+      </section>
 
       {/* ---- the editor, screen by screen, and the box it comes with ---- */}
       <section className="dr-sec dr-sec-floor" id="screens">
@@ -243,7 +275,7 @@ export function Landing() {
         <Grid />
         <div className="dr-w">
           <Reveal>
-            <h2>{wide ? 'Open the editor' : 'Open a build'}</h2>
+            <h2>Build your next thing here</h2>
             <div className="dr-end-cta">
               <Link className="dr-btn dr-btn-go" to="/projects">
                 {wide ? 'Open the editor' : 'See the builds'}
@@ -288,7 +320,7 @@ export function Landing() {
           </nav>
         </div>
 
-        <ModelCredits className="dr-w" fold={!wide} />
+        <ModelCredits className="dr-w" fold />
 
         <div className="dr-w dr-foot-base">
           <span>

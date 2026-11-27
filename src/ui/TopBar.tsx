@@ -16,16 +16,16 @@ import type { SaveState } from '@/app/App'
 const MODES: { id: EditorMode; label: string; icon: typeof IconCursor; hint: string }[] = [
   { id: 'build', label: 'Build', icon: IconCursor, hint: 'Place and arrange parts' },
   { id: 'wire', label: 'Wire', icon: IconWire, hint: 'Connect terminals' },
-  { id: 'pcb', label: 'Board', icon: IconBoard, hint: 'Lay the circuit out as a printed board' },
-  { id: 'code', label: 'Code', icon: IconPencil, hint: 'Write the program a board runs' },
-  { id: 'sim', label: 'Simulate', icon: IconZap, hint: 'Power it up and measure it' },
+  { id: 'pcb', label: 'Board', icon: IconBoard, hint: 'Route the circuit as a printed board' },
+  { id: 'code', label: 'Code', icon: IconPencil, hint: 'Edit the board program' },
+  { id: 'sim', label: 'Simulate', icon: IconZap, hint: 'Energise and measure' },
 ]
 
 const SPEEDS = [
   { v: 0.001, label: '1/1000×' },
   { v: 0.01, label: '1/100×' },
   { v: 0.1, label: '1/10×' },
-  { v: 1, label: 'Real time' },
+  { v: 1, label: 'Realtime' },
 ]
 
 const SAVE_LABEL: Record<SaveState, string> = {
@@ -122,7 +122,7 @@ export function TopBar({ saveState = 'idle', file }: { saveState?: SaveState; fi
         style={{ textDecoration: 'none' }}
         onClick={(e) => {
           if (saveState !== 'dirty' && saveState !== 'error') return
-          if (!window.confirm('Unsaved changes will be lost. Leave this build?')) {
+          if (!window.confirm('Discard unsaved changes and leave this build?')) {
             e.preventDefault()
           }
         }}
@@ -146,9 +146,9 @@ export function TopBar({ saveState = 'idle', file }: { saveState?: SaveState; fi
         data-state={mayKeep ? saveState : 'dirty'}
         title={
           !mayKeep
-            ? 'Nothing here is being saved. Sign in to keep this build.'
+            ? 'Not saved — sign in to keep this build'
             : saveState === 'error'
-              ? 'Save failed. The document is still open; retry.'
+              ? 'Save failed — document still open, retry'
               : saveState === 'dirty'
                 ? 'Unsaved. Ctrl+S to save.'
                 : undefined

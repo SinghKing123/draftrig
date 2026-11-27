@@ -19,8 +19,8 @@ function Issues() {
   if (!issues.length) {
     return (
       <div className="console-empty">
-        <span style={{ color: 'var(--ok)', fontSize: 18 }}>✓</span>
-        <span>No problems found.</span>
+        <span style={{ color: 'var(--ok)' }}>✓</span>
+        <span>0 errors · 0 warnings</span>
       </div>
     )
   }
@@ -121,7 +121,7 @@ export function Console() {
         <div className="grow" />
         <button
           className="btn ghost icon"
-          title={collapsed ? 'Show the checks and the scope' : 'Hide, and give the space to the view'}
+          title={collapsed ? 'Show console' : 'Hide console'}
           onClick={() => setOpen(collapsed)}
         >
           <IconChevron size={12} style={{ transform: collapsed ? 'rotate(-90deg)' : 'rotate(90deg)' }} />

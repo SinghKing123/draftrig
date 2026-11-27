@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { PARTS, type FloorPart } from './parts.gen'
@@ -216,7 +217,9 @@ export function createFloor(o: FloorOptions): FloorHandle {
 
   /* ---------------- loading ---------------- */
 
-  const loader = new GLTFLoader()
+  /* The meshes are meshopt-compressed; without the decoder every one of
+     them loads as an empty scene. See tools/compress-models.mjs. */
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const tpl = new Map<string, Promise<{ root: THREE.Object3D; size: THREE.Vector3; center: THREE.Vector3; min: THREE.Vector3 } | null>>()
   const pickables: THREE.Object3D[] = []
   let loadedN = 0

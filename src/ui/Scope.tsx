@@ -78,7 +78,7 @@ export function Scope() {
         ctx.fillStyle = ink.label
         ctx.font = '12px ui-sans-serif, system-ui'
         ctx.textAlign = 'center'
-        ctx.fillText('Click a terminal in Simulate mode to probe it', w / 2, h / 2)
+        ctx.fillText('Click a terminal in Simulate to probe it', w / 2, h / 2)
         return
       }
 

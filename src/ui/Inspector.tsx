@@ -149,14 +149,14 @@ function ParamControl({
  * and the point of this panel is that the two agree.
  */
 const WIRE_KINDS: { label: string; mm2: number; volts: number; note: string }[] = [
-  { label: 'Jumper, 24 AWG', mm2: awgToMm2(24), volts: 300, note: 'breadboard and signal' },
+  { label: 'Jumper, 24 AWG', mm2: awgToMm2(24), volts: 300, note: 'signal, breadboard' },
   { label: 'Hook-up, 22 AWG', mm2: awgToMm2(22), volts: 300, note: 'board to board' },
-  { label: 'Hook-up, 20 AWG', mm2: awgToMm2(20), volts: 600, note: 'a few amps' },
+  { label: 'Hook-up, 20 AWG', mm2: awgToMm2(20), volts: 600, note: 'low-current power' },
   { label: 'Silicone, 18 AWG', mm2: awgToMm2(18), volts: 600, note: 'motors, LED strip' },
   { label: 'Mains flex, 0.75', mm2: 0.75, volts: 500, note: '6 A appliance lead' },
   { label: 'Mains flex, 1.0', mm2: 1.0, volts: 500, note: '10 A appliance lead' },
-  { label: 'Mains flex, 1.5', mm2: 1.5, volts: 500, note: '13 A, a kettle' },
-  { label: 'Mains T&E, 2.5', mm2: 2.5, volts: 600, note: 'ring final, in the wall' },
+  { label: 'Mains flex, 1.5', mm2: 1.5, volts: 500, note: '13 A appliance lead' },
+  { label: 'Mains T&E, 2.5', mm2: 2.5, volts: 600, note: 'fixed wiring, ring final' },
 ]
 
 function WirePanel({ id }: { id: string }) {
@@ -220,7 +220,7 @@ function WirePanel({ id }: { id: string }) {
         <div className="grow" />
         <button
           className="btn ghost icon danger"
-          title="Remove this wire"
+          title="Delete wire"
           onClick={() => { disconnect([id]); selectWire(null) }}
         >
           <IconTrash size={12} />
@@ -366,7 +366,7 @@ export function Inspector() {
         <div className="insp-empty">
           <b style={{ color: 'var(--tx-1)' }}>{selection.length} parts selected</b>
           <br />
-          Move or rotate them together, or press <kbd>Del</kbd> to remove them.
+          Transforms apply to all · <kbd>Del</kbd> removes them
           <div style={{ marginTop: 16, display: 'flex', gap: 6, justifyContent: 'center' }}>
             <button className="btn" onClick={duplicateSelection}><IconCopy /> Duplicate</button>
             <button className="btn danger" onClick={() => removeInstances(selection)}><IconTrash /> Delete</button>

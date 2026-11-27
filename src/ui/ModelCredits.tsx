@@ -73,7 +73,7 @@ export function ModelCredits({ className, fold = false }: { className?: string; 
     <section className={`credits${className ? ` ${className}` : ''}`}>
       <h3>Models</h3>
       <p className="credits-lede">
-        Some parts are drawn with scanned models. Their authors are below.
+        Some parts use scanned models. Authors below.
       </p>
       {fold ? (
         <details className="credits-fold" onToggle={(e) => e.currentTarget.open && setOpened(true)}>
