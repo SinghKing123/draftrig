@@ -517,7 +517,7 @@ function Line({
       {entry.code === 'signin' ? (
         <span className="dft-note-act">
           <a className="cr-btn cr-btn-go" href="/signin">Sign in</a>
-          <span>Free accounts get credits every day.</span>
+          <span>Free accounts get 15 credits every month.</span>
         </span>
       ) : null}
       {entry.code === 'no_credits' ? (

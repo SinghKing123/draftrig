@@ -131,9 +131,22 @@ function TokenBridge() {
       try {
         return (await getAccessTokenSilently()) ?? null
       } catch {
-        // Refresh failed, most often an expired session. Anonymous is the
-        // honest answer; the policies will decline and the UI will show the
-        // signed-out state rather than a page of errors.
+        // getAccessTokenSilently failed — most often a missing refresh token
+        // when the cached entry was written without one (e.g. after a login
+        // that did not issue offline_access). The access token itself may
+        // still be valid, so check the localStorage cache directly before
+        // treating the user as signed out.
+        try {
+          const cacheKey = `@@auth0spajs@@::${clientId}::${audience}::openid profile email offline_access`
+          const cached = JSON.parse(localStorage.getItem(cacheKey) ?? 'null') as
+            | { body?: { access_token?: string }; expiresAt?: number }
+            | null
+          const token = cached?.body?.access_token
+          const expiresAt = cached?.expiresAt
+          if (token && expiresAt && expiresAt > Date.now() / 1000 + 60) return token
+        } catch {
+          // localStorage unavailable or corrupt — fall through to null
+        }
         return null
       }
     })
