@@ -99,8 +99,8 @@ async function rpc<T>(name: string, args: Record<string, unknown>, bearer: strin
 /* ---- the development ledger ---- */
 
 const DEV_LIMITS: Record<string, { limit: number; period: 'day' | 'month' }> = {
-  free: { limit: 40, period: 'day' },
-  pro: { limit: 3000, period: 'month' },
+  free: { limit: 15, period: 'month' },
+  pro: { limit: 500, period: 'month' },
 }
 const ledger = new Map<string, { key: string; used: number }>()
 const devHolds = new Map<string, { who: string; credits: number }>()

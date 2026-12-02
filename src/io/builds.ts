@@ -196,21 +196,28 @@ export function rover(): Doc {
   const b = new Builder('Four-wheel rover')
   const W = 230
   const D = 170
-  const deckY = 42
+  const deckY = 47
+  const AXLE = 32.5 // a 65 mm wheel's radius, so the tyres sit on the ground
 
   const deck = b.add('panel-sheet', [0, deckY, 0], { material: 'acrylic-clear', width: W, depth: D, thickness: 4, corner: 12, holes: true, holeDia: 3.4, inset: 12 }, [0, 0, 0], 'Deck')
   void deck
 
-  // Four motors hanging off the deck edges, each with a wheel on it.
+  // Four gearmotors under the deck edges, shafts pointing outwards, a wheel
+  // on each. The motor's shaft is 10.2 above its base and the wheel's centre
+  // is its radius above the ground, so both sit on one axle line.
+  const motors: { id: string; sx: number }[] = []
   for (const sx of [-1, 1] as const) {
     for (const sz of [-1, 1] as const) {
-      b.add('motor-dc', [sx * (W / 2 - 6), 22, sz * (D / 2 - 18)], { vnom: 6, rpm: 220, rwind: 6, shaft: 5 }, [0, 0, sx > 0 ? 90 : -90], 'Gearmotor')
-      b.add('wheel', [sx * (W / 2 + 34), 0, sz * (D / 2 - 18)], { diameter: 65, width: 26, bore: 5, hub: 'd-shaft' }, [0, 0, 90], 'Wheel')
+      const turn: [number, number, number] = [0, sx > 0 ? 0 : 180, 0]
+      const mx = sx * (W / 2 - 16)
+      const side = `${sz < 0 ? 'front' : 'rear'} ${sx < 0 ? 'left' : 'right'}`
+      motors.push({ id: b.add('motor-dc', [mx, AXLE - 10.2, sz * (D / 2 - 18)], { vnom: 6, rpm: 220, rwind: 6, shaft: 5 }, turn, `Gearmotor, ${side}`), sx })
+      b.add('wheel', [mx + sx * 38, 0, sz * (D / 2 - 18)], { diameter: 65, width: 26, bore: 5, hub: 'd-shaft' }, turn, `Wheel, ${side}`)
     }
   }
 
   // Electronics on top.
-  const mcu = b.add('mcu-board', [-22, deckY + 4, 4], { program: 'off' }, [0, 90, 0], 'Controller')
+  const mcu = b.add('mcu-board', [-22, deckY + 4, 4], { program: 'pwm', duty: 70 }, [0, 90, 0], 'Controller')
   const drv = b.add('motor-driver', [58, deckY + 4, -34], {}, [0, 0, 0], 'Motor driver')
   const batt = b.add('battery-holder', [0, 0, 0], { cell: '18650', count: 2 }, [0, 90, 0], 'Battery')
   const sonar = b.add('sensor-ultrasonic', [0, deckY + 4, -D / 2 - 4], {}, [-90, 0, 0], 'Range finder')
@@ -229,6 +236,13 @@ export function rover(): Doc {
   b.wire([mcu, 'd10'], [sonar, 'echo'], GREEN)
   b.wire([mcu, 'd5'], [drv, 'in1'], BLUE)
   b.wire([mcu, 'd6'], [drv, 'in2'], BLUE)
+  b.wire([mcu, 'gnd'], [drv, 'gnd'], BLACK)
+  // All four on the one channel. The left pair faces the other way, so its
+  // leads are swapped for the rover to go forwards rather than spin.
+  for (const m of motors) {
+    b.wire([drv, 'out1'], [m.id, m.sx > 0 ? 'p' : 'n'], RED, 0.33)
+    b.wire([drv, 'out2'], [m.id, m.sx > 0 ? 'n' : 'p'], BLACK, 0.33)
+  }
 
   return b.doc
 }
@@ -842,8 +856,8 @@ export function thrustRig(): Doc {
   b.wire([esc, 'mb'], [motor, 'b'], '#C9CDD4', 0.6)
   b.wire([esc, 'mc'], [motor, 'c'], '#C9CDD4', 0.6)
 
-  b.wire([pack, 'p'], [esc, 'bp'], RED, 0.6)
-  b.wire([pack, 'n'], [esc, 'bn'], BLACK, 0.6)
+  b.wire([pack, 'p'], [esc, 'bp'], RED, 2.08)
+  b.wire([pack, 'n'], [esc, 'bn'], BLACK, 2.08)
 
   // Throttle in, and the regulator inside the ESC runs the board.
   b.wire([uno, 'd5'], [esc, 'sig'], YELLOW, 0.16)

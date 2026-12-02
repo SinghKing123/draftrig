@@ -30,6 +30,7 @@
  * offered, rather than asking it nicely not to redesign your build.
  */
 
+import { describeEdits } from '@/ai/drafter/edits'
 import { create } from 'zustand'
 import type { Doc } from '@/state/doc'
 import { useDoc } from '@/state/doc'
@@ -296,6 +297,29 @@ interface DrafterState {
 
 const saved = restore()
 
+/*
+ * The build as the agent last saw it, per chat.
+ *
+ * `chat.doc` cannot be used for this: it is saved a moment after every
+ * change, by hand or not, so it is always the build as it is now. This is
+ * only moved on when a turn ends, and what differs from it at the next
+ * request is what was done by hand in between. Not kept across a reload:
+ * a chat opened fresh starts from what is on the bench.
+ */
+const seen = new Map<string, Doc>()
+
+/** What has been changed by hand in a chat's build since its agent last looked. */
+export function editsSince(chatId: string | null | undefined): string[] {
+  if (!chatId) return []
+  const now = useDoc.getState().doc
+  const was = seen.get(chatId)
+  if (!was) {
+    seen.set(chatId, now)
+    return []
+  }
+  return describeEdits(was, now)
+}
+
 export const useDrafter = create<DrafterState>((set, get) => ({
   open: readOpen(),
   boundProject: null,
@@ -342,6 +366,7 @@ export const useDrafter = create<DrafterState>((set, get) => ({
     /* The build comes with the conversation. A chat you reopen shows the
        parts it placed, not whatever was last on the bench. */
     if (chat.doc) useDoc.getState().loadDoc(chat.doc)
+    seen.set(id, useDoc.getState().doc)
     persist(get().chats, id)
   },
 
@@ -483,8 +508,27 @@ export const useDrafter = create<DrafterState>((set, get) => ({
       }
     }
 
+    /*
+     * What the canvas knows that the words do not: which parts are picked
+     * out, and what has been changed by hand since the last turn. Sent with
+     * the request, so "make this one bigger" has a "this", and the agent is
+     * not building on a document that has moved under it.
+     */
+    const live = useDoc.getState()
+    const picked = live.selection.map((id) => live.doc.instances[id]).filter(Boolean)
+    const hand = editsSince(chatId)
+    const context: string[] = []
+    if (hand.length) context.push(`Since your last turn the user edited the build by hand: ${hand.join('; ')}.`)
+    if (picked.length) {
+      context.push(
+        `Selected in the canvas, and what "this" or "these" refers to: ${picked.map((i) => `${i.name} (instanceId ${i.id})`).join(', ')}.`,
+      )
+    }
+
     const parts: ContentPart[] = []
-    if (body) parts.push({ type: 'text', text: body })
+    if (body) parts.push({ type: 'text', text: context.length ? `${body}
+
+[${context.join(' ')}]` : body })
     for (const a of staged) {
       if (a.kind === 'text') {
         parts.push({ type: 'text', text: `--- ${a.name}${a.truncated ? ' (truncated)' : ''} ---\n${a.body}` })
@@ -501,7 +545,9 @@ export const useDrafter = create<DrafterState>((set, get) => ({
       files: staged,
       before: useDoc.getState().doc,
       historyAt: chat?.history.length ?? 0,
+      ...(picked.length ? { about: picked.map((i) => i.name) } : {}),
     }
+    const edit: Entry[] = hand.length ? [{ id: nextId(), kind: 'edit', lines: hand }] : []
     const user: ChatMessage = {
       /* A plain string when there is nothing attached: it is what every
          model handles best, and parts are only needed when they are. */
@@ -517,7 +563,7 @@ export const useDrafter = create<DrafterState>((set, get) => ({
           ? {
               ...c,
               title: c.entries.some((e) => e.kind === 'ask') ? c.title : titleFrom(body || staged[0]?.name || ''),
-              entries: [...c.entries, ask],
+              entries: [...c.entries, ...edit, ask],
               history: [...c.history, user],
               updatedAt: new Date().toISOString(),
             }
@@ -530,6 +576,7 @@ export const useDrafter = create<DrafterState>((set, get) => ({
       await runDemoTurn(
         (get().chats.find((c) => c.id === chatId)?.entries ?? []).slice(0, -1),
         (draft) => pushEntry(set, get, { ...draft, id: nextId() } as Entry, chatId),
+        text,
       )
     }
     const added = demo ? [] : await runTurn(
@@ -568,6 +615,7 @@ export const useDrafter = create<DrafterState>((set, get) => ({
         : c,
     )
     set({ busy: false, chats })
+    if (chatId) seen.set(chatId, useDoc.getState().doc)
     persist(chats, get().activeId)
   },
 
@@ -606,6 +654,7 @@ export const useDrafter = create<DrafterState>((set, get) => ({
        nothing to put back and the transcript is left alone. */
     if (!entry.before) return
     useDoc.getState().loadDoc(entry.before)
+    if (chatId) seen.set(chatId, useDoc.getState().doc)
     /*
      * The transcript is cut back with the document.
      *

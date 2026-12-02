@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import type { ThreeEvent } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { buildPart } from '@/parts/kernel/build'
 import { getPart } from '@/parts/kernel/registry'
 import type { Instance } from '@/parts/kernel/types'
@@ -166,6 +166,7 @@ function PartObjectImpl({ inst, selected, hovered, onPointerDown }: Props) {
   }, [built, glow])
 
   if (!def || !built || inst.hidden) return null
+  const spin = def.spin?.(inst.params)
 
   return (
     <group
@@ -197,11 +198,33 @@ function PartObjectImpl({ inst, selected, hovered, onPointerDown }: Props) {
           ports, the mass and the bounding box, so nothing else changes with
           it. The solids marked withModel are the parametric pieces the mesh
           cannot show, and are drawn either way. */}
-      {model && <primitive object={model} />}
-      {built.meshes.map((m, i) =>
-        model && !m.withModel ? null : (
-          <mesh key={m.key} geometry={m.geometry} material={materials[i]} castShadow receiveShadow />
-        ),
+      {spin?.whole ? (
+        <Rotor id={inst.id} at={spin.at} axis={spin.axis}>
+          {model && <primitive object={model} />}
+          {built.meshes.map((m, i) =>
+            model && !m.withModel ? null : (
+              <mesh key={m.key} geometry={m.geometry} material={materials[i]} castShadow receiveShadow />
+            ),
+          )}
+        </Rotor>
+      ) : (
+        <>
+          {model && <primitive object={model} />}
+          {built.meshes.map((m, i) =>
+            (model && !m.withModel) || (spin && m.tags.includes('spin')) ? null : (
+              <mesh key={m.key} geometry={m.geometry} material={materials[i]} castShadow receiveShadow />
+            ),
+          )}
+          {spin && !model && (
+            <Rotor id={inst.id} at={spin.at} axis={spin.axis}>
+              {built.meshes.map((m, i) =>
+                m.tags.includes('spin') ? (
+                  <mesh key={m.key} geometry={m.geometry} material={materials[i]} castShadow receiveShadow />
+                ) : null,
+              )}
+            </Rotor>
+          )}
+        </>
       )}
       {!model && built.surfaces.length > 0 && <Surfaces surfaces={built.surfaces} instanceId={inst.id} />}
       {emitter && (
@@ -213,6 +236,34 @@ function PartObjectImpl({ inst, selected, hovered, onPointerDown }: Props) {
           decay={2}
         />
       )}
+    </group>
+  )
+}
+
+/**
+ * Turns its children about an axis at the speed the simulation gives the part.
+ *
+ * The speed shown is not the real one. A motor at nine thousand turns a minute
+ * goes round two and a half times between frames, which on a screen is a
+ * shaft standing still or creeping backwards. So the picture rises with speed
+ * and levels off at about five turns a second, where the eye still reads it
+ * as fast; the real figure is in the readout.
+ */
+function Rotor({ id, at, axis, children }: { id: string; at: [number, number, number]; axis: [number, number, number]; children: React.ReactNode }) {
+  const ref = useRef<THREE.Group>(null)
+  const angle = useRef(0)
+  const dir = useMemo(() => new THREE.Vector3(...axis).normalize(), [axis[0], axis[1], axis[2]])
+  useFrame((_, delta) => {
+    const sim = useSim.getState()
+    const w = sim.running ? sim.motion[id]?.omega ?? 0 : 0
+    if (!w || !ref.current) return
+    const shown = Math.sign(w) * 32 * (1 - Math.exp(-Math.abs(w) / 40))
+    angle.current = (angle.current + shown * Math.min(delta, 0.05)) % (Math.PI * 2)
+    ref.current.quaternion.setFromAxisAngle(dir, angle.current)
+  })
+  return (
+    <group ref={ref} position={at}>
+      <group position={[-at[0], -at[1], -at[2]]}>{children}</group>
     </group>
   )
 }

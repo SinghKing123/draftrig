@@ -518,6 +518,12 @@ export interface PartDef {
   /** Geometry generator. Must be pure. */
   solids: (p: Params) => Solid[]
   /**
+   * The axis this part turns about when the simulation spins it, in its own
+   * frame. With `whole` the entire part turns, as a propeller does; without
+   * it only the solids tagged `spin` do, as a motor's shaft does.
+   */
+  spin?: (p: Params) => { at: Vec3; axis: Vec3; whole?: boolean }
+  /**
    * An external mesh to draw in place of the solids, where the real object is
    * a shape nobody wants to write out as boxes and lathes. The solids are
    * still required, and still define everything but the picture.

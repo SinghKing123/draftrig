@@ -539,9 +539,11 @@ export function ChatView() {
               <button className="chat-act" data-on={pane} onClick={() => setPane((p) => !p)}>
                 <IconBoard size={14} /> Canvas
               </button>
-              <button className="chat-act" onClick={openWorkspace}>
-                <IconPencil size={13} /> Open in editor
-              </button>
+              {pane ? null : (
+                <button className="chat-act" onClick={openWorkspace}>
+                  <IconPencil size={13} /> Full editor
+                </button>
+              )}
             </>
           ) : null}
         </div>

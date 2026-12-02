@@ -339,6 +339,7 @@ export function Inspector() {
 
   const id = selection.length === 1 ? selection[0] : null
   const inst = id ? instances[id] : null
+  const spin = useSim((s) => (id ? s.motion[id] : undefined))
   const def = inst ? getPart(inst.defId) : null
 
   const built = useMemo(() => (def && inst ? buildPart(def, inst.params) : null), [def, inst])
@@ -503,6 +504,11 @@ export function Inspector() {
             <div className="divider" />
             {instI[inst.id] !== undefined && <Readout k="Current" v={eng(Math.abs(instI[inst.id]), 'A')} />}
             {power[inst.id] !== undefined && <Readout k="Dissipation" v={eng(power[inst.id], 'W')} />}
+            {spin && <Readout k="Speed" v={`${Math.round(Math.abs(spin.rpm)).toLocaleString('en-GB')} rpm`} />}
+            {spin && <Readout k="Torque" v={eng(Math.abs(spin.torque), 'N·m')} />}
+            {spin && spin.thrust > 0.001 && <Readout k="Thrust" v={`${spin.thrust.toFixed(2)} N, ${Math.round(spin.thrust * 101.97)} g`} />}
+            {spin && <Readout k="Shaft power" v={eng(Math.abs(spin.watts), 'W')} />}
+            {spin?.throttle !== undefined && <Readout k="Throttle" v={`${Math.round(spin.throttle * 100)} %`} />}
           </Group>
         )}
 

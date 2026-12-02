@@ -25,6 +25,8 @@ import { controlCabinet, deskSetup, roomSetup, deskTerminal, messageBoard } from
 import { lab10Buzzer, lab9Blinker } from './labs'
 import { studioDesk } from './studio'
 import { homeTheatre } from './theatre'
+import { droidSoundPod } from './droid'
+import { consoleDesk, kitchenCounter } from './setups'
 
 /**
  * Starter builds. These are ordinary documents constructed in code, which
@@ -427,6 +429,9 @@ export const STARTERS: Starter[] = [
   { id: 'shop-rack', title: 'Extrusion shop rack', blurb: 'Four posts, sixteen joints, three shelves and a set of casters', kind: 'build', tags: ["rack","extrusion","2020","frame","shelf","structure","bracket","t-nut","caster","workshop","aluminium","shelving"], build: shopRack },
   { id: 'desk-terminal', title: 'Desk terminal', blurb: 'A board, a 16x2 panel and a knob, in a case with a lid on it', kind: 'build', tags: ["terminal","lcd","1602","enclosure","case","device","knob","encoder","front panel","product","computer","rtc"], build: deskTerminal },
   { id: 'control-cabinet', title: 'Control cabinet', blurb: 'Four switched zones on a DIN rail, behind a clear door', kind: 'build', tags: ["cabinet","panel","din rail","relay","esp32","automation","enclosure","wago","irrigation","zones","industrial"], build: controlCabinet },
+  { id: 'kitchen-counter', title: 'Kitchen counter', blurb: 'An air fryer, a kettle, a toaster and a microwave, and one socket that cannot carry two of them', kind: 'build', tags: ["kitchen","counter","worktop","air fryer","kettle","toaster","microwave","appliance","socket","mains","overload","setup","cosori"], build: kitchenCounter },
+  { id: 'xbox-desk', title: 'Xbox desk', blurb: 'A Series X at its real size beside a monitor, both on cords to one wall socket', kind: 'build', tags: ["xbox","series x","console","desk","setup","gaming","monitor","mains","socket","cord","microsoft"], build: consoleDesk },
+  { id: 'droid-sound', title: 'Droid sound pod', blurb: 'An ESP32, an amp and a speaker in a printed pod that hides under an R4 droid', kind: 'build', tags: ["droid","r2","r4","astromech","esp32","speaker","sound","i2s","max98357","3d print","enclosure","lipo","toy","hidden","mod"], build: droidSoundPod },
   { id: 'quadcopter', title: 'Quadcopter', blurb: 'Four arms, four motors and a flight controller between two plates', kind: 'build', tags: ["drone","quad","quadcopter","fpv","motor","propeller","esc","lipo","imu","flight","radio","airframe"], build: quadcopter },
   { id: 'plant-watering', title: 'Plant watering controller', blurb: 'Soil probe, relay and a pump, on an ESP32', kind: 'build', tags: ["plant","water","pump","soil","relay","esp32","automation","garden","sensor","irrigation"], build: plantWatering },
   { id: 'control-stack', title: 'Three-tier control stack', blurb: 'Supply, logic and panel on three decks, loom up the side', kind: 'build', tags: ["stack","deck","standoff","shift register","lcd","controller","tiers","loom","panel"], build: controlStack },

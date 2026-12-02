@@ -528,6 +528,7 @@ const wheel: PartDef = {
     ]
     return out
   },
+  spin: (p) => ({ at: [0, num(p, 'diameter', 65) / 2, 0], axis: [1, 0, 0], whole: true }),
   ports: (p) => {
     const d = num(p, 'diameter', 65)
     const w = num(p, 'width', 26)

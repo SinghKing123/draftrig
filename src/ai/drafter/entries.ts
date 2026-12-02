@@ -67,7 +67,9 @@ export type Entry =
    * back: the document as it was, and how long the model's history was
    * before the request went on it.
    */
-  | { id: string; kind: 'ask'; text: string; files: Attachment[]; before?: Doc; historyAt: number }
+  | { id: string; kind: 'ask'; text: string; files: Attachment[]; before?: Doc; historyAt: number; about?: string[] }
+  /** What the user changed in the canvas by hand since the agent last looked. */
+  | { id: string; kind: 'edit'; lines: string[] }
   /** Something the agent said. */
   | { id: string; kind: 'say'; text: string }
   /** Something the agent did to the document. */

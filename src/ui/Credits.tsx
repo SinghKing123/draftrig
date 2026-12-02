@@ -80,7 +80,7 @@ export function PlanCard() {
         )}
       </div>
       <div className="cr-card-use">
-        <span><b>{fmt(left)}</b> of {fmt(account.limit)} credits left {pro ? 'this month' : 'today'}</span>
+        <span><b>{fmt(left)}</b> of {fmt(account.limit)} credits left this month</span>
         <span className="cr-bar"><i style={{ width: `${account.limit ? (left / account.limit) * 100 : 0}%` }} /></span>
         <small>Credits are what Drafter runs on. A short answer uses a few; designing a whole build uses many more. They reset {resetsWhen(account)}.</small>
       </div>
@@ -115,10 +115,9 @@ export function PlansDialog() {
   const pro = account?.plan === 'pro'
   const signedIn = Boolean(account?.signedIn)
   const canBuy = Boolean(account?.billing)
-  /* Free's daily credits over thirty days, against Pro's month. */
   const f = account?.plans?.free
   const p = account?.plans?.pro
-  const proTimes = f && p && f.period === 'day' && p.period === 'month' && f.credits > 0 ? Math.round((p.credits / (f.credits * 30)) * 10) / 10 : 0
+  const proTimes = f && p && f.credits > 0 ? Math.round((p.credits / f.credits) * 10) / 10 : 0
 
   const go = async (): Promise<void> => {
     if (!signedIn) {
@@ -156,7 +155,7 @@ export function PlansDialog() {
             <ul>
               <li>Everything in Free</li>
               <li>{proTimes ? `About ${proTimes} times the credits of Free` : 'Many times the credits of Free'}</li>
-              <li>One monthly allowance, so a long session is not cut off by a daily limit</li>
+              <li>Enough for regular daily use, every month</li>
               <li>Cancel any time from your account</li>
             </ul>
             {pro ? (

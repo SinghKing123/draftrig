@@ -24,10 +24,14 @@ import pkg from 'playwright'
 
 const { chromium } = pkg
 const BASE = process.env.DEMO_URL ?? 'http://localhost:5173'
-const OUT = resolve('marketing')
+const OUT = resolve(process.argv.includes('--reel') ? 'marketing/ai-reels' : 'marketing')
 /* --learn runs the turn unfilmed, only to find the wires the tools refuse. */
 const LEARN = process.argv.includes('--learn')
 const STILLS = LEARN || process.argv.includes('--stills')
+/* A reel: tall only, dark, with a line of words to open on, captions over the take and a card to end on. */
+const REEL = process.argv.includes('--reel')
+const HOOK = REEL ? 40 : 0
+const END = REEL ? 66 : 0
 const FPS = 30
 const W = 1280
 const H = 800
@@ -37,13 +41,42 @@ const SCALE = 2
 const FORMATS = [
   { name: 'wide', w: 1920, h: 1080, suffix: '' },
   { name: 'tall', w: 1080, h: 1920, suffix: '-tall' },
-]
+].filter((f) => !process.argv.includes('--reel') || f.name === 'tall')
 
 const CUTS = {
-  studio: { starter: 'studio-desk', ask: 'Design a studio desk with an ultrawide, monitors and a mic arm', then: ['orbit', 'parts', 'build'], skip: ['w37', 'w38'] },
-  quad: { starter: 'quadcopter', ask: 'Build a quadcopter with four motors and a flight controller', then: ['orbit', 'schematic', 'parts'] },
+  studio: {
+    starter: 'studio-desk', ask: 'Design a studio desk with an ultrawide, monitors and a mic arm', then: ['orbit', 'parts', 'build'], skip: ['w37', 'w38'],
+    hook: 'I typed my *dream desk*.', mid: 'Every monitor, cable and socket, *placed for real*', after: 'To scale. *Priced.* Yours to edit.',
+  },
+  quad: {
+    starter: 'quadcopter', ask: 'Build a quadcopter with four motors and a flight controller', then: ['orbit', 'schematic', 'parts'],
+    hook: '*One sentence.* One quadcopter.', mid: 'Motors, ESCs, flight controller, *wired live*', after: 'The *schematic* draws itself.',
+  },
+  droid: {
+    starter: 'droid-sound', ask: 'Hide an ESP32 and a speaker in my R4 droid so it plays my own sounds', then: ['orbit', 'parts'], hide: ['toy-astromech', 'Mount plate'],
+    hook: 'I asked AI to *hide a speaker* in my droid.', mid: 'It designed a *printed pod* that snaps on with magnets', after: 'Parts list. *$24.* Ready to print.',
+  },
+  xbox: {
+    starter: 'xbox-desk', ask: 'Set up my Xbox Series X on my desk with a monitor', then: ['orbit', 'parts'],
+    hook: 'I typed my *Xbox setup*.', mid: 'A Series X at its *real size*, cords and all', after: 'One socket. *2 amps.* It fits.',
+  },
+  kitchen: {
+    starter: 'kitchen-counter', ask: 'Put my air fryer and kettle on the counter and plug them in', then: ['orbit', 'parts'],
+    hook: 'Will my *air fryer and kettle* trip the breaker?', mid: 'Real appliances, *real watts*, one outlet', after: '*23 amps* from one outlet. That trips it.',
+  },
+  arcade: {
+    starter: 'arcade', ask: 'Build a bartop arcade cabinet with a stick and six buttons', then: ['orbit', 'parts', 'build'],
+    hook: '*One sentence.* One arcade cabinet.', mid: 'Plywood, screen, stick and *six buttons* on a Pi', after: 'Every panel and part, *listed and priced*.',
+  },
+  rover: {
+    starter: 'rover', ask: 'Build a four-wheel rover with gearmotors and a range finder', then: ['orbit', 'schematic', 'parts'],
+    hook: 'I asked AI for a *robot rover*.', mid: 'Four gearmotors, a driver and a brain, *wired live*', after: 'Wired, checked and *priced*.',
+  },
   cpu: { starter: 'eight-bit', ask: 'Build an 8-bit computer on breadboards', then: ['orbit', 'schematic', 'build'] },
-  sign: { starter: 'message-board', ask: 'Make a scrolling LED message board on a stand', then: ['orbit', 'parts', 'build'] },
+  sign: {
+    starter: 'message-board', ask: 'Make a scrolling LED message board on a stand', then: ['orbit', 'parts', 'build'],
+    hook: 'A *3,000 dot* LED sign, from a sentence.', mid: 'Forty-eight modules, *chained and wired*', after: 'Every part *counted and costed*.',
+  },
   terminal: { starter: 'desk-terminal', ask: 'A desk terminal with an LCD and a knob in a case', then: ['orbit', 'schematic', 'parts'] },
 }
 
@@ -54,8 +87,8 @@ mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch({ channel: 'msedge' })
 
 /** The stand-in model: a template, asked for through the product's own tools. */
-function scriptFor(doc, skip = []) {
-  const parts = [...doc.order].filter((id) => doc.instances[id]).sort((a, b) => doc.instances[a].pos[1] - doc.instances[b].pos[1])
+function scriptFor(doc, skip = [], hide = []) {
+  const parts = [...doc.order].filter((id) => doc.instances[id] && !hide.includes(doc.instances[id].defId) && !hide.includes(doc.instances[id].name)).sort((a, b) => doc.instances[a].pos[1] - doc.instances[b].pos[1])
   const wires = doc.connectionOrder.filter((id) => doc.connections[id] && !skip.includes(id))
   const chunk = (list, rounds) => {
     const size = Math.max(1, Math.ceil(list.length / rounds))
@@ -172,7 +205,7 @@ for (const cutName of cuts) {
      out of the next, so the film shows no failed steps. */
   const skipFile = resolve(OUT, `.demo-skip-${cutName}.json`)
   const learned = existsSync(skipFile) ? JSON.parse(readFileSync(skipFile, 'utf8')) : []
-  script = scriptFor(doc, [...(cut.skip ?? []), ...learned])
+  script = scriptFor(doc, [...(cut.skip ?? []), ...learned], cut.hide ?? [])
   console.log(`  ${script.parts} parts, ${script.wires} wires, ${script.rounds.length} rounds`)
 
   /* A pointer, since a screenshot does not include the real one. */
@@ -299,12 +332,23 @@ for (const cutName of cuts) {
     await tick(4)
   }
 
+  /* Words over the film, each from the frame it is called on. */
+  const caps = []
+  const cap = (text, len) => {
+    if (!REEL || !text) return
+    /* One line at a time: a new one ends the one before it. */
+    const prev = caps[caps.length - 1]
+    if (prev) prev.len = Math.min(prev.len, frame - prev.at)
+    caps.push({ at: frame, len, text })
+  }
+
   /* ---- the take ---- */
   await lookWide('.chat-start-in', 3.5, true)
   await tick(20)
   const box = page.locator('textarea').first()
   await lookAt('.chat-box', { maxZ: 1.45, k: 4 })
   await press(box)
+  cap('Just *type* what you want', 70)
   /* Push in on the words as they are typed, following the caret. */
   const caret = () =>
     page.evaluate(() => {
@@ -334,21 +378,33 @@ for (const cutName of cuts) {
   await tick(3)
   await page.waitForSelector('.cv-stage canvas', { timeout: 90_000 })
   await page.waitForTimeout(1500)
+  if (REEL) {
+    await page.evaluate(async () => {
+      const m = await import('/src/state/bench.ts')
+      if (m.useBench.getState().outline) m.useBench.getState().toggleOutline()
+    })
+  }
 
   /* The turn: every held reply is let go in its time by tick(). The camera
      reads the first steps, then moves across to watch the build go together. */
   await lookAt('.chat-log', { top: 430, maxZ: 2 })
+  cap('*Drafter* picks real parts', 60)
   let guard = 0
   let seen = 0
   while (!done && guard++ < 900) {
-    if (seen === 34) await lookAt('.cv', { pad: 0.97, tall: 0.94, k: 4 })
+    if (seen === 34) {
+      await lookAt(REEL ? '.cv-stage' : '.cv', { pad: 0.97, tall: 0.94, k: 4 })
+      cap(cut.mid, 110)
+    }
     seen++
     await tick()
   }
   await tick(16)
   /* Back to the reply, where the count and the cost are. */
   await lookAt('.chat-log', { top: 300, maxZ: 2.3, k: 5 })
-  await tick(50)
+  cap(`*${script.parts} parts.* ${script.wires} wires. Zero drawn by hand.`, 56)
+  await tick(REEL ? 58 : 50)
+  cap(cut.after, 150)
 
   for (const act of LEARN ? [] : cut.then) {
     if (act === 'orbit') {
@@ -360,9 +416,13 @@ for (const cutName of cuts) {
         await page.mouse.wheel(0, -110)
         await tick(5)
       }
+      /* Take hold of the floor in a corner, never of a part: a drag that
+         starts on a part moves the part, and the build is not ours to move. */
+      await glide(b.x + b.width * 0.1, b.y + b.height * 0.9, 10)
       await page.mouse.down()
-      await glide(b.x + b.width * 0.62, b.y + b.height * 0.5, 36)
+      await glide(b.x + b.width * 0.24, b.y + b.height * 0.86, 36)
       await page.mouse.up()
+      await page.keyboard.press('Escape')
       await tick(14)
     } else {
       const label = act === 'parts' ? 'Parts' : act === 'schematic' ? 'Schematic' : 'Build'
@@ -391,21 +451,23 @@ for (const cutName of cuts) {
     const f = Number(route.request().url().split('/').pop())
     return route.fulfill({ path: name(f), contentType: 'image/jpeg' })
   })
+  await enc.route('**/__logo', (route) => route.fulfill({ path: resolve('public/logo-dark-bg.png'), contentType: 'image/png' }))
   await enc.goto(`${BASE}/__enc`)
   await enc.addScriptTag({ path: resolve('node_modules/mp4-muxer/build/mp4-muxer.js') })
   for (const rig of rigs) {
   const cams = rig.track
   const OUTW = rig.f.w
   const OUTH = rig.f.h
-  const FILE = join(OUT, `draftrig-demo-${cutName}${rig.f.suffix}.mp4`)
+  const FILE = join(OUT, REEL ? `draftrig-reel-${cutName}.mp4` : `draftrig-demo-${cutName}${rig.f.suffix}.mp4`)
   const bytes = await enc.evaluate(
-    async ([count, fps, w, h, pw, ph, cams, stills]) => {
+    async ([count, fps, w, h, pw, ph, cams, stills, reel]) => {
       const { Muxer, ArrayBufferTarget } = window.Mp4Muxer
       const canvas = document.createElement('canvas')
       canvas.width = w
       canvas.height = h
       const ctx = canvas.getContext('2d')
       ctx.imageSmoothingQuality = 'high'
+      const logo = reel ? await createImageBitmap(await (await fetch('/__logo')).blob()) : null
       const blob = (x, y, r, col) => {
         const g = ctx.createRadialGradient(x, y, 0, x, y, r)
         g.addColorStop(0, col)
@@ -414,21 +476,122 @@ for (const cutName of cuts) {
         ctx.fillRect(0, 0, w, h)
       }
       /** One frame of film: the backdrop, then the page as a window under the camera. */
+      const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3))
+      /** Words that arrive one at a time. `*starred*` words take the accent. `t` is frames since they began. */
+      const words = (text, cx, cy, size, t, maxW, out = 1, plate = false) => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.font = `800 ${size}px "Segoe UI", "Inter", system-ui, sans-serif`
+        ctx.textBaseline = 'middle'
+        ctx.textAlign = 'left'
+        const toks = []
+        let hot = false
+        for (const raw of text.split(' ')) {
+          const starts = raw.startsWith('*')
+          const ends = /\*[.,!?]?$/.test(raw)
+          if (starts) hot = true
+          toks.push({ word: raw.replace(/\*/g, ''), hot })
+          if (ends) hot = false
+        }
+        const space = ctx.measureText(' ').width
+        const lines = [[]]
+        let run = 0
+        for (const tok of toks) {
+          tok.w = ctx.measureText(tok.word).width
+          if (run + tok.w > maxW && lines[lines.length - 1].length) {
+            lines.push([])
+            run = 0
+          }
+          lines[lines.length - 1].push(tok)
+          run += tok.w + space
+        }
+        const lh = size * 1.16
+        if (plate) {
+          /* A dark plate under the line, so it reads over a white page. */
+          const widest = Math.max(...lines.map((line) => line.reduce((a, k) => a + k.w, 0) + space * (line.length - 1)))
+          const a = ease(t / 6) * out
+          ctx.globalAlpha = a
+          ctx.fillStyle = 'rgba(9,11,19,.86)'
+          ctx.beginPath()
+          ctx.roundRect(cx - widest / 2 - size * 0.55, cy - (lines.length * lh) / 2 - size * 0.36, widest + size * 1.1, lines.length * lh + size * 0.72, size * 0.42)
+          ctx.fill()
+          ctx.globalAlpha = 1
+        }
+        let i = 0
+        lines.forEach((line, li) => {
+          const lw = line.reduce((a, k) => a + k.w, 0) + space * (line.length - 1)
+          let x = cx - lw / 2
+          const y = cy + (li - (lines.length - 1) / 2) * lh
+          for (const tok of line) {
+            const a = ease((t - i * 2.2) / 6) * out
+            i++
+            if (a > 0) {
+              const rise = (1 - a) * size * 0.35
+              ctx.globalAlpha = a
+              ctx.shadowColor = 'rgba(0,0,0,.55)'
+              ctx.shadowBlur = size * 0.35
+              ctx.shadowOffsetY = size * 0.06
+              ctx.fillStyle = tok.hot ? '#8FB4FF' : '#ffffff'
+              ctx.fillText(tok.word, x, y + rise)
+            }
+            x += tok.w + space
+          }
+        })
+        ctx.globalAlpha = 1
+        ctx.shadowColor = 'transparent'
+        ctx.shadowBlur = 0
+        ctx.shadowOffsetY = 0
+      }
+      const dim = (a) => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.fillStyle = `rgba(6,8,14,${a})`
+        ctx.fillRect(0, 0, w, h)
+      }
+      /** What goes over a reel frame. `o` counts output frames, the hook included. */
+      const over = (o) => {
+        if (!reel) return
+        const f = o - reel.HOOK
+        const last = reel.HOOK + count
+        if (o < reel.HOOK + 34) {
+          const out = 1 - ease((o - (reel.HOOK + 22)) / 12)
+          dim(0.62 * (1 - ease((o - reel.HOOK + 6) / 16)))
+          words(reel.hook, w / 2, h * 0.2, 96, o - 3, w * 0.86, out)
+        }
+        for (const c of reel.caps) {
+          if (f < c.at || f >= c.at + c.len || o >= last) continue
+          const out = 1 - ease((f - (c.at + c.len - 8)) / 8)
+          words(c.text, w / 2, h * 0.815, 60, f - c.at, w * 0.8, out, true)
+        }
+        if (o >= last - 10) {
+          const t = o - (last - 10)
+          dim(0.9 * ease(t / 14))
+          if (logo) {
+            /* The logo itself, rising into place. */
+            const a = ease((t - 6) / 12)
+            const lw = w * 0.66
+            const lh = (lw * logo.height) / logo.width
+            ctx.globalAlpha = a
+            ctx.drawImage(logo, w / 2 - lw / 2, h * 0.43 - lh / 2 + (1 - a) * 28, lw, lh)
+            ctx.globalAlpha = 1
+          }
+          words('Type it. *It gets built.*', w / 2, h * 0.52, 62, t - 18, w * 0.86)
+          words('*draftrig.com*', w / 2, h * 0.6, 54, t - 30, w * 0.86)
+        }
+      }
       const compose = (bitmap, cam) => {
         ctx.setTransform(1, 0, 0, 1, 0, 0)
         const bg = ctx.createLinearGradient(0, 0, w, h)
-        bg.addColorStop(0, '#eef1f7')
-        bg.addColorStop(1, '#d5dcea')
+        bg.addColorStop(0, reel ? '#0a0d15' : '#eef1f7')
+        bg.addColorStop(1, reel ? '#161d30' : '#d5dcea')
         ctx.fillStyle = bg
         ctx.fillRect(0, 0, w, h)
         const px = (pw / 2 - cam.x) * 0.25
         const py = (ph / 2 - cam.y) * 0.25
-        blob(w * 0.15 + px, h * 0.2 + py, 900, 'rgba(96,140,255,.30)')
-        blob(w * 0.9 + px, h * 0.82 + py, 900, 'rgba(255,170,90,.24)')
+        blob(w * 0.15 + px, h * 0.2 + py, 900, reel ? 'rgba(70,110,255,.34)' : 'rgba(96,140,255,.30)')
+        blob(w * 0.9 + px, h * 0.82 + py, 900, reel ? 'rgba(255,140,70,.22)' : 'rgba(255,170,90,.24)')
         ctx.translate(w / 2, h / 2)
         ctx.scale(cam.z, cam.z)
         ctx.translate(-cam.x, -cam.y)
-        ctx.shadowColor = 'rgba(24,34,64,.30)'
+        ctx.shadowColor = reel ? 'rgba(0,0,0,.6)' : 'rgba(24,34,64,.30)'
         ctx.shadowBlur = 70
         ctx.shadowOffsetY = 26
         ctx.fillStyle = '#fff'
@@ -447,9 +610,13 @@ for (const cutName of cuts) {
       const grab = async (f) => createImageBitmap(await (await fetch(`/__frame/${f}`)).blob())
       if (stills) {
         const out = []
-        for (let f = 0; f < count; f += 15) {
+        const pad = reel ? reel.HOOK + reel.END : 0
+        for (let o = 0; o < count + pad; o += 15) {
+          /* Stills are only photographed every fifteenth frame. */
+          const f = Math.floor(Math.min(count - 1, Math.max(0, o - (reel ? reel.HOOK : 0))) / 15) * 15
           const bitmap = await grab(f)
           compose(bitmap, cams[f])
+          over(o)
           bitmap.close()
           out.push(canvas.toDataURL('image/jpeg', 0.8).split(',')[1])
         }
@@ -459,12 +626,15 @@ for (const cutName of cuts) {
       const muxer = new Muxer({ target, video: { codec: 'avc', width: w, height: h }, fastStart: 'in-memory' })
       const encoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => console.error(e) })
       encoder.configure({ codec: 'avc1.640032', width: w, height: h, bitrate: 14_000_000, framerate: fps })
-      for (let f = 0; f < count; f++) {
+      const pad = reel ? reel.HOOK + reel.END : 0
+      for (let o = 0; o < count + pad; o++) {
+        const f = Math.min(count - 1, Math.max(0, o - (reel ? reel.HOOK : 0)))
         const bitmap = await grab(f)
         compose(bitmap, cams[f])
+        over(o)
         bitmap.close()
-        const vf = new VideoFrame(canvas, { timestamp: (f * 1e6) / fps, duration: 1e6 / fps })
-        encoder.encode(vf, { keyFrame: f % fps === 0 })
+        const vf = new VideoFrame(canvas, { timestamp: (o * 1e6) / fps, duration: 1e6 / fps })
+        encoder.encode(vf, { keyFrame: o % fps === 0 })
         vf.close()
         while (encoder.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 4))
       }
@@ -475,7 +645,7 @@ for (const cutName of cuts) {
       for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000))
       return btoa(s)
     },
-    [total, FPS, OUTW, OUTH, W, H, cams, STILLS],
+    [total, FPS, OUTW, OUTH, W, H, cams, STILLS, REEL ? { hook: cut.hook ?? '', caps, HOOK, END } : null],
   )
   if (STILLS) {
     const dir = join(OUT, `.demo-stills-${cutName}${rig.f.suffix}`)
@@ -483,6 +653,7 @@ for (const cutName of cuts) {
     mkdirSync(dir, { recursive: true })
     bytes.forEach((b64, i) => writeFileSync(join(dir, `s${String(i * 15).padStart(4, '0')}.jpg`), Buffer.from(b64, 'base64')))
     console.log(`  ${bytes.length} stills in ${dir}`)
+    if (REEL) console.log('  caps', JSON.stringify(caps))
     continue
   }
   writeFileSync(FILE, Buffer.from(bytes, 'base64'))

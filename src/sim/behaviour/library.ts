@@ -183,7 +183,7 @@ registerBehaviour('h-bridge', (c) => {
   const drop = str(c.params, 'kind', 'mosfet') === 'bipolar' ? 1.4 : 0.25
   const ron = str(c.params, 'kind', 'mosfet') === 'bipolar' ? 2.5 : 0.35
 
-  const enabled = c.read('en') > logic * 0.5 || num(c.params, 'alwaysEnabled', 0) === 1
+  const enabled = c.read('en') > logic * 0.5 || c.params.alwaysEnabled === true || num(c.params, 'alwaysEnabled', 0) === 1
   if (!enabled || vm < 2) {
     c.hiZ('out1')
     c.hiZ('out2')

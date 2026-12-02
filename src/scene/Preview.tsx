@@ -1,12 +1,12 @@
 /**
  * The build, to look at.
  *
- * The editor's viewport is an instrument: it selects, drags, snaps, wires
- * and measures. This is the same scene with all of that taken out — the
- * same parts, the same models, the same wires and lights, drawn from the
- * same document — and a camera you can turn. It exists so a conversation
- * can show what it has built without sending you to the workspace to find
- * out.
+ * The editor's viewport is an instrument: it snaps, wires and measures.
+ * This is the same scene — the same parts, the same models, the same wires
+ * and lights, drawn from the same document — with the two things a
+ * conversation needs from it: you can pick a part out, and you can put it
+ * somewhere else. Picking is how "this one" gets a meaning in the next
+ * request; moving is the edit that is quicker to do than to describe.
  *
  * It reads the live document, so a slider in the chat that changes a
  * part changes it here as it moves.
@@ -25,6 +25,7 @@ import { Lights, StudioEnvironment } from './Render'
 import { documentBounds } from './CameraRig'
 import { useScenePalette } from './palette'
 import { useDoc, useInstanceList } from '@/state/doc'
+import type { ThreeEvent } from '@react-three/fiber'
 
 export type PreviewView = '3d' | 'top' | 'front' | 'side'
 
@@ -37,7 +38,6 @@ const DIR: Record<PreviewView, THREE.Vector3> = {
   side: new THREE.Vector3(1, 0.08, 0).normalize(),
 }
 
-const noop = (): void => {}
 
 /** Puts the whole build in frame, from the chosen side. */
 function Fit({ view, controls }: { view: PreviewView; controls: React.MutableRefObject<OrbitControlsImpl | null> }) {
@@ -87,8 +87,63 @@ function Fit({ view, controls }: { view: PreviewView; controls: React.MutableRef
   return null
 }
 
+/**
+ * Picking a part, and dragging it across the floor.
+ *
+ * A press selects. A press that then travels is a move: the part slides
+ * on the level it was standing on, under the pointer, and the camera
+ * holds still while it does. The first movement files the document as it
+ * was, so the whole drag is one step of undo.
+ */
+function useGrab(controls: React.MutableRefObject<OrbitControlsImpl | null>) {
+  const { camera, gl, raycaster } = useThree()
+  return (e: ThreeEvent<PointerEvent>, id: string): void => {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    const store = useDoc.getState()
+    if (e.shiftKey) store.toggleSelect(id)
+    else if (!store.selection.includes(id)) store.select([id])
+    const inst = store.doc.instances[id]
+    if (!inst || inst.locked) return
+
+    const level = new THREE.Plane(new THREE.Vector3(0, 1, 0), -e.point.y)
+    const offset = new THREE.Vector3(e.point.x - inst.pos[0], 0, e.point.z - inst.pos[2])
+    const from = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY }
+    const height = inst.pos[1]
+    const hit = new THREE.Vector3()
+    const ndc = new THREE.Vector2()
+    let moving = false
+
+    const move = (ev: PointerEvent): void => {
+      if (!moving) {
+        if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 5) return
+        moving = true
+        useDoc.getState().beginEdit()
+        if (controls.current) controls.current.enabled = false
+        gl.domElement.style.cursor = 'grabbing'
+      }
+      const box = gl.domElement.getBoundingClientRect()
+      ndc.set(((ev.clientX - box.left) / box.width) * 2 - 1, -((ev.clientY - box.top) / box.height) * 2 + 1)
+      raycaster.setFromCamera(ndc, camera)
+      if (!raycaster.ray.intersectPlane(level, hit)) return
+      const round = (v: number): number => Math.round(v * 2) / 2
+      useDoc.getState().moveInstance(id, [round(hit.x - offset.x), height, round(hit.z - offset.z)], false)
+    }
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      if (controls.current) controls.current.enabled = true
+      gl.domElement.style.cursor = ''
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+}
+
 function Scene({ view, light }: { view: PreviewView; light: boolean }) {
   const instances = useInstanceList()
+  const selection = useDoc((s) => s.selection)
+  const hovered = useDoc((s) => s.hovered)
   const pal = useScenePalette()
   const controls = useRef<OrbitControlsImpl | null>(null)
   const floor = useMemo(() => new THREE.ShadowMaterial({ opacity: 0.28 }), [])
@@ -103,6 +158,7 @@ function Scene({ view, light }: { view: PreviewView; light: boolean }) {
   const [turning, setTurning] = useState(
     () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
+  const grab = useGrab(controls)
 
   return (
     <>
@@ -128,7 +184,13 @@ function Scene({ view, light }: { view: PreviewView; light: boolean }) {
       />
       {instances.map((inst) =>
         inst.hidden ? null : (
-          <PartObject key={inst.id} inst={inst} selected={false} hovered={false} onPointerDown={noop} />
+          <PartObject
+            key={inst.id}
+            inst={inst}
+            selected={selection.includes(inst.id)}
+            hovered={hovered === inst.id}
+            onPointerDown={grab}
+          />
         ),
       )}
       <Wires />
@@ -139,7 +201,7 @@ function Scene({ view, light }: { view: PreviewView; light: boolean }) {
         makeDefault
         enableDamping
         dampingFactor={0.12}
-        autoRotate={turning && view === '3d'}
+        autoRotate={turning && view === '3d' && !selection.length}
         autoRotateSpeed={0.7}
         onStart={() => setTurning(false)}
       />
@@ -157,6 +219,10 @@ export default function Preview({
       /* Kept, so the picture can be saved as an image. */
       gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true }}
       camera={{ position: [300, 230, 340], fov: 36, near: 5, far: 180000 }}
+      /* A press on nothing lets go of whatever was picked. */
+      onPointerMissed={(e) => {
+        if (e.button === 0) useDoc.getState().clearSelection()
+      }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.NoToneMapping
         gl.shadowMap.type = THREE.PCFSoftShadowMap

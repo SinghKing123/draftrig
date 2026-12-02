@@ -54,6 +54,8 @@ keychain/build/lock-*.svg
 # an explicit REELS_DIR=reels would put them back.
 reels
 broll
+# Marketing render artefacts: stills, encoded clips. Rebuildable from tools/make-demo.mjs.
+marketing/
 
 # Throwaway browser-driving scratch scripts. Anything in tools/ starting with
 # an underscore is a one-off probe written to answer a single question while

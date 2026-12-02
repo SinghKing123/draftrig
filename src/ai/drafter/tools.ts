@@ -50,6 +50,8 @@ import { flatten } from '@/pcb/copper'
 import { checkBoard, errorsIn, warningsIn } from '@/pcb/drc'
 import { arrange } from '@/pcb/arrange'
 import { agentOf } from './agents'
+import { allProducts } from '@/parts/products'
+import { clash, extentSize, partExtent, placedExtent } from '@/parts/kernel/extent'
 import type { EditorMode } from '@/state/doc'
 import type { ParamValue, PartDef, Vec3 } from '@/parts/kernel/types'
 import type { ToolSpec } from './protocol'
@@ -195,8 +197,30 @@ export const TOOLS: Record<string, Tool> = {
       if (!q) return { error: 'query is empty' }
       const n = Math.min(Math.max(Number(limit) || 8, 1), 24)
       const hits = searchParts(q).slice(0, n)
+      /* Real makes and models. Every word of the query has to be in the
+         name, so "xbox series x" finds one console and "xbox" finds both. */
+      const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 || /\d/.test(w))
+      const products = words.length
+        ? allProducts()
+            .filter((prod) => {
+              const of = getPart(prod.part)
+              const hay = ` ${prod.make} ${prod.model} ${prod.id.replace(/-/g, ' ')} ${of?.name ?? ''} ${(of?.tags ?? []).join(' ')} ${String(prod.params.kind ?? '').replace(/-/g, ' ')} `.toLowerCase()
+              return words.every((w) => hay.includes(w)) && words.some((w) => `${prod.make} ${prod.model} ${prod.id}`.toLowerCase().includes(w))
+            })
+            .slice(0, 8)
+            .map((prod) => ({
+              product: `${prod.make} ${prod.model}`,
+              partId: prod.part,
+              params: { ...prod.params, model: prod.id },
+              size: prod.size,
+              ...(prod.mass ? { kg: prod.mass } : {}),
+              ...(prod.price ? { price: prod.price } : {}),
+              ...(prod.notes ? { notes: prod.notes } : {}),
+            }))
+        : []
       return {
-        found: hits.length,
+        found: hits.length + products.length,
+        ...(products.length ? { products, use: 'add_part with the partId and params shown places the real product' } : {}),
         parts: hits.map(brief),
       }
     },
@@ -210,7 +234,9 @@ export const TOOLS: Record<string, Tool> = {
   part_detail: {
     spec: fn(
       'part_detail',
-      'The parameters and terminals of one catalogue part, before placing it. ' +
+      'Everything about one catalogue part before placing it: parameters, terminals, ' +
+        'what it is, and its size — `size` is [x, y, z] in mm and `box` is the space it ' +
+        'takes about its own origin (most parts sit on y = 0 and are centred in x and z). ' +
         'Terminal ids are what connect() joins.',
       {
         partId: str('An id from search_parts.'),
@@ -221,9 +247,20 @@ export const TOOLS: Record<string, Tool> = {
     run: ({ partId, params }) => {
       const def = getPart(String(partId))
       if (!def) return { error: `no part "${String(partId)}" — use search_parts` }
+      const own = partExtent(def.id, params as Record<string, ParamValue>)
+      let facts: { label: string; value: string }[] = []
+      try {
+        facts = (def.readouts?.({ ...defaultParams(def), ...((params as Record<string, ParamValue>) ?? {}) }) ?? [])
+          .map((r) => ({ label: r.label, value: String(r.value) }))
+      } catch {
+        facts = []
+      }
       return {
         ...brief(def),
+        about: def.doc?.description,
         tags: def.tags,
+        ...(own ? { size: extentSize(own), box: own } : {}),
+        ...(facts.length ? { facts } : {}),
         terminals: portsOf(def.id, params as Record<string, ParamValue>),
       }
     },
@@ -251,6 +288,7 @@ export const TOOLS: Record<string, Tool> = {
             params: inst.params,
             pos: inst.pos,
             rot: inst.rot,
+            box: placedExtent(inst.defId, inst.params, inst.pos, inst.rot) ?? undefined,
             terminals: portsOf(inst.defId, inst.params).map((p) => `${inst.id}:${p.id}`),
           })),
         wires: Object.values(doc.connections).map((c) => ({
@@ -272,9 +310,10 @@ export const TOOLS: Record<string, Tool> = {
   add_part: {
     spec: fn(
       'add_part',
-      'Place a catalogue part on the bench. Returns its instance id and its ' +
-        'terminals, ready for connect(). Position is optional — parts are laid ' +
-        'out in a row when it is left out.',
+      'Place a catalogue part on the bench. Returns its instance id, its terminals ' +
+        'ready for connect(), and `box`: the space it now takes, min and max corners in mm. ' +
+        'Give pos for anything physical — a part goes where it would really sit. With pos ' +
+        'left out, parts are laid in a row, which suits a loose circuit and nothing else.',
       {
         partId: str('An id from search_parts.'),
         params: { type: 'object', description: 'Parameter values, e.g. {"r": 220}.' },
@@ -298,6 +337,9 @@ export const TOOLS: Record<string, Tool> = {
       const at = asVec3(pos) ?? freeSpot(d.doc)
       const instanceId = d.addPart(id, at, params as Record<string, ParamValue> | undefined)
       if (!instanceId) return { error: `${id} could not be placed` }
+      /* A part the assistant places is not one the user picked up: leave the
+         inspector shut, or it flickers through every part of a build. */
+      useDoc.getState().clearSelection()
       if (typeof label === 'string' && label.trim()) {
         useDoc.getState().renameInstance(instanceId, label.trim().slice(0, 40))
       }
@@ -310,6 +352,7 @@ export const TOOLS: Record<string, Tool> = {
         partId: id,
         params: inst?.params ?? {},
         pos: at,
+        box: (inst && placedExtent(id, inst.params, inst.pos, inst.rot)) ?? undefined,
         terminals: portsOf(id, inst?.params).map((p) => ({
           ref: `${instanceId}:${p.id}`,
           label: p.label,
@@ -434,12 +477,197 @@ export const TOOLS: Record<string, Tool> = {
       if (!p && !r) return { error: 'give pos or rot as three numbers' }
       if (p) d.moveInstance(id, p, true)
       if (r) useDoc.getState().rotateInstance(id, r, true)
-      return { ok: true, instanceId: id, pos: p ?? d.doc.instances[id]?.pos, rot: r }
+      const now = useDoc.getState().doc.instances[id]
+      return {
+        ok: true,
+        instanceId: id,
+        pos: now?.pos,
+        rot: now?.rot,
+        box: (now && placedExtent(now.defId, now.params, now.pos, now.rot)) ?? undefined,
+      }
     },
     line: ({ instanceId }, r) =>
       (r as { error?: string }).error
         ? `move · ${(r as { error: string }).error}`
         : `move ${name(String(instanceId))}`,
+  },
+
+  /* ---------------------------------------------------------------- */
+  plug_in: {
+    spec: fn(
+      'plug_in',
+      'Plug a mains appliance in. Finds the nearest free socket (a wall outlet or an ' +
+        'extension lead), adds the right power cord if the appliance has an inlet rather ' +
+        'than a fixed plug, and joins live, neutral and earth in one go. Use this instead ' +
+        'of wiring mains terminals one at a time. If there is no free socket it says so: ' +
+        'place an outlet-mains or an extension-lead first.',
+      {
+        instanceId: str('The appliance to plug in.'),
+        into: str('The outlet or extension lead to use. Optional — the nearest free socket is used.'),
+      },
+      ['instanceId'],
+    ),
+    run: ({ instanceId, into }) => {
+      const id = String(instanceId)
+      const start = useDoc.getState().doc
+      const dev = start.instances[id]
+      if (!dev) return { error: `no part "${id}" on the bench` }
+
+      type Group = { inst: string; bundle: string; standard: string; end: 'plug' | 'socket'; ports: string[]; at: Vec3 }
+      const groupsOf = (instId: string): Group[] => {
+        const inst = useDoc.getState().doc.instances[instId]
+        const def = inst && getPart(inst.defId)
+        if (!inst || !def) return []
+        const built = buildPart(def, { ...defaultParams(def), ...inst.params })
+        const out = new Map<string, Group>()
+        for (const port of built.ports) {
+          if (!port.bundle) continue
+          const g = out.get(port.bundle.id) ?? {
+            inst: instId, bundle: port.bundle.id, standard: port.bundle.standard, end: port.bundle.end, ports: [],
+            at: [inst.pos[0] + port.pos[0], inst.pos[1] + port.pos[1], inst.pos[2] + port.pos[2]] as Vec3,
+          }
+          g.ports.push(port.id)
+          out.set(port.bundle.id, g)
+        }
+        return [...out.values()]
+      }
+      const free = (g: Group): boolean => {
+        const { doc } = useDoc.getState()
+        return !Object.values(doc.connections).some((c) =>
+          (c.a.instanceId === g.inst && g.ports.includes(c.a.portId)) || (c.b.instanceId === g.inst && g.ports.includes(c.b.portId)))
+      }
+      const far = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+      /* A captive lead on a heating appliance is 14 AWG; a detachable cord is lighter. */
+      const join = (a: Group, b: Group, gauge?: number): boolean => {
+        const line = a.ports.find((x) => x.endsWith('l')) ?? a.ports[0]
+        const other = b.ports.find((x) => x.endsWith('l')) ?? b.ports[0]
+        return Boolean(useDoc.getState().connect({ instanceId: a.inst, portId: line }, { instanceId: b.inst, portId: other }, gauge ? { gauge } : undefined))
+      }
+
+      const plugs = groupsOf(id).filter((g) => g.end === 'plug')
+      if (!plugs.length) return { error: `${dev.name} has no mains plug or inlet` }
+      const plug = plugs.find(free)
+      if (!plug) return { error: `${dev.name} is already plugged in` }
+
+      const want = typeof into === 'string' && into.trim() ? into.trim() : null
+      if (want && !start.instances[want]) return { error: `no part "${want}" on the bench` }
+      const sockets = start.order
+        .filter((other) => other !== id && (!want || other === want))
+        .flatMap(groupsOf)
+        .filter((g) => g.end === 'socket' && free(g))
+        .sort((a, b) => far(a.at, plug.at) - far(b.at, plug.at))
+      if (!sockets.length) {
+        return {
+          error: want ? `${start.instances[want].name} has no free socket` : 'there is no free socket on the bench',
+          hint: 'place an outlet-mains (wall socket) or an extension-lead, then call plug_in again',
+        }
+      }
+
+      // A fixed plug goes straight into a socket of its own standard.
+      const direct = sockets.find((g) => g.standard === plug.standard)
+      if (direct) {
+        if (!join(plug, direct, 2.08)) return { error: 'the plug could not be joined to that socket' }
+        return { ok: true, into: start.instances[direct.inst]?.name, socket: direct.bundle, cord: null }
+      }
+
+      // Otherwise it has an inlet, and wants a cord: wall plug one end, coupler the other.
+      const cordDef = getPart('cable-power-cord')
+      const optionsOf = (key: string): string[] => {
+        const spec = cordDef?.params.find((x) => x.key === key)
+        return spec && spec.type === 'enum' ? spec.options.map((o) => String(typeof o === 'string' ? o : o.value)) : []
+      }
+      const wallOpts = optionsOf('plug')
+      const endOpts = optionsOf('end')
+      const wall = sockets.find((g) => wallOpts.includes(g.standard))
+      if (!cordDef || !wall || !endOpts.includes(plug.standard)) {
+        return {
+          error: `no socket here takes ${dev.name}'s ${plug.standard} connector`,
+          sockets: [...new Set(sockets.map((g) => g.standard))],
+        }
+      }
+      const run = far(plug.at, wall.at)
+      const length = Math.min(5000, Math.max(1000, Math.ceil((run * 1.3 + 300) / 100) * 100))
+      const mid: Vec3 = [(plug.at[0] + wall.at[0]) / 2, Math.max(0, Math.min(plug.at[1], wall.at[1]) - 40), (plug.at[2] + wall.at[2]) / 2]
+      const cordId = useDoc.getState().addPart('cable-power-cord', mid, { plug: wall.standard, end: plug.standard, length })
+      if (!cordId) return { error: 'a power cord could not be placed' }
+      useDoc.getState().clearSelection()
+      useDoc.getState().renameInstance(cordId, `${dev.name} cord`.slice(0, 40))
+      const ends = groupsOf(cordId)
+      const toDev = ends.find((g) => g.standard === plug.standard && g.end === 'socket')
+      const toWall = ends.find((g) => g.standard === wall.standard && g.end === 'plug')
+      if (!toDev || !toWall || !join(toDev, plug) || !join(toWall, wall)) {
+        useDoc.getState().removeInstances([cordId])
+        return { error: 'the cord could not be joined at both ends' }
+      }
+      return {
+        ok: true,
+        into: start.instances[wall.inst]?.name,
+        cord: { instanceId: cordId, plug: wall.standard, end: plug.standard, length, tooShort: run > length },
+        note: run * 1.3 + 300 > 5000 ? 'the run is longer than any cord — move the appliance or add an extension lead' : undefined,
+      }
+    },
+    line: ({ instanceId }, r) => {
+      const out = r as { error?: string; into?: string; cord?: { length: number } | null }
+      if (out.error) return `plug ${name(String(instanceId))} · ${out.error}`
+      return `plug ${name(String(instanceId))} → ${out.into ?? 'socket'}${out.cord ? ` · ${(out.cord.length / 1000).toFixed(1)} m cord` : ''}`
+    },
+  },
+
+  /* ---------------------------------------------------------------- */
+  check_fit: {
+    spec: fn(
+      'check_fit',
+      'Check the physical layout. Returns the pairs of parts whose boxes overlap, which ' +
+        'parts sit wholly inside which (contents of an enclosure), which parts are below ' +
+        'the floor, and which rest on nothing. Boxes are generous, so a reported overlap of ' +
+        'a millimetre or two between touching parts is fine; anything larger is two parts ' +
+        'in the same place. Run it after laying out anything physical.',
+      {},
+    ),
+    run: () => {
+      const { doc } = useDoc.getState()
+      const items = doc.order
+        .map((id) => doc.instances[id])
+        .filter(Boolean)
+        .map((inst) => ({ inst, box: placedExtent(inst.defId, inst.params, inst.pos, inst.rot) }))
+        /* A lead bends round things; it is not in anything's way. */
+        .filter((x) => !x.inst.defId.startsWith('cable-'))
+        .filter((x): x is { inst: (typeof x)['inst']; box: NonNullable<(typeof x)['box']> } => Boolean(x.box))
+      const overlaps: { a: string; b: string; by: Vec3 }[] = []
+      const inside: { part: string; within: string }[] = []
+      const vol = (b: { min: Vec3; max: Vec3 }) => (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) * (b.max[2] - b.min[2])
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const A = items[i]
+          const B = items[j]
+          const c = clash(A.box, B.box)
+          if (c === 'apart') continue
+          if (c === 'inside') {
+            const [small, big] = vol(A.box) <= vol(B.box) ? [A, B] : [B, A]
+            inside.push({ part: small.inst.name, within: big.inst.name })
+            continue
+          }
+          const by = [0, 1, 2].map((k) => Math.round((Math.min(A.box.max[k], B.box.max[k]) - Math.max(A.box.min[k], B.box.min[k])) * 10) / 10) as Vec3
+          overlaps.push({ a: A.inst.name, b: B.inst.name, by })
+        }
+      }
+      const sunk = items.filter((x) => x.box.min[1] < -1).map((x) => ({ part: x.inst.name, below: Math.round(-x.box.min[1] * 10) / 10 }))
+      // Rests on nothing: off the floor, and no other box under it within 2 mm.
+      const floating = items
+        .filter((x) => x.box.min[1] > 2 && !/^(outlet|mount|shelf-wall|raceway|panel-acoustic|light|lamp-wall|window|door)/.test(x.inst.defId))
+        .filter((x) => !items.some((o) => o !== x
+          && Math.abs(o.box.max[1] - x.box.min[1]) <= 2.5
+          && o.box.max[0] > x.box.min[0] && o.box.min[0] < x.box.max[0]
+          && o.box.max[2] > x.box.min[2] && o.box.min[2] < x.box.max[2])
+          && !inside.some((n) => n.part === x.inst.name))
+        .map((x) => ({ part: x.inst.name, height: x.box.min[1] }))
+      return { parts: items.length, overlaps, inside, sunk, floating }
+    },
+    line: (_a, r) => {
+      const d = r as { overlaps?: unknown[]; floating?: unknown[]; sunk?: unknown[] }
+      const bad = (d.overlaps?.length ?? 0) + (d.sunk?.length ?? 0)
+      return `fit · ${bad ? `${bad} to fix` : 'nothing collides'}${d.floating?.length ? `, ${d.floating.length} unsupported` : ''}`
+    },
   },
 
   /* ---------------------------------------------------------------- */
@@ -556,6 +784,19 @@ export const TOOLS: Record<string, Tool> = {
         converged: s.converged,
         time: Number(s.time.toFixed(4)),
         terminals: volts,
+        ...(Object.keys(s.motion).length
+          ? {
+              turning: Object.entries(s.motion).map(([id, m]) => ({
+                part: useDoc.getState().doc.instances[id]?.name ?? id,
+                rpm: Math.round(m.rpm),
+                torque_mNm: Number((m.torque * 1000).toFixed(2)),
+                amps: Number(m.amps.toFixed(3)),
+                shaft_watts: Number(m.watts.toFixed(2)),
+                ...(m.thrust > 0.001 ? { thrust_N: Number(m.thrust.toFixed(2)), thrust_g: Math.round(m.thrust * 101.97) } : {}),
+                ...(m.throttle !== undefined ? { throttle: Number(m.throttle.toFixed(2)) } : {}),
+              })),
+            }
+          : {}),
         issues: s.issues.map((i) => ({ severity: i.severity, message: i.message })),
       }
     },
@@ -840,22 +1081,84 @@ export function systemPrompt(agentId = 'drafter'): string {
     '',
     'How to work',
     '  Call search_parts before placing anything. Part ids cannot be guessed, and',
-    '  an invented one is rejected.',
-    '  Wire with the terminal refs that add_part returned.',
+    '  an invented one is rejected. Search by what the thing is and by its common',
+    '  names ("max98357", "i2s amplifier", "class d"); one miss is not proof that',
+    '  the catalogue lacks it. The catalogue covers rooms, furniture, mains,',
+    '  computers and AV as well as electronics — a desk setup is a build too.',
+    '  Read part_detail for anything you have not used: it gives the size, the',
+    '  terminals and the facts that decide whether the part suits.',
     '  When several calls do not depend on each other (placing the parts of a',
     '  build, running its wires), make them together in one turn.',
-    '  Leave pos out unless the user asked for a layout; parts are laid out in a row.',
     '  Set values through parameters (set_param), not by choosing a different part.',
-    '  Check your work: netlist for the wiring, run_simulation for the behaviour.',
-    '  Where a circuit needs a supply and a ground, place them — a build with no',
-    '  0 V reference does not solve.',
+    '  Wire with the terminal refs that add_part returned.',
+    '',
+    'Mains and setups',
+    '  Anything with a mains plug is plugged in with plug_in, never wired pin by',
+    '  pin. It chooses the cord and the nearest free socket. A room needs a wall',
+    '  socket (outlet-mains) before anything can be plugged in; when the sockets',
+    '  run out, add an extension-lead and plug that in first.',
+    '  When the user names a product they own ("my Xbox Series X", "a Ninja air',
+    '  fryer"), search for it by name. If part_detail lists it under the `model`',
+    '  parameter, set that: the part then takes the real size, weight and power.',
+    '  If it is not listed, use the generic part, set its size and watts from',
+    '  what you know of the product, and say that the figures are from memory.',
+    '  After plugging things in, run_simulation and report what each socket and',
+    '  lead carries against its rating.',
+    '',
+    'Designing something physical',
+    '  If the user wants a thing that exists in space — a mount, a case, a rig, a',
+    '  setup, anything "attached to", "inside" or "hidden in" something — the',
+    '  layout is the design. A row of loose boards is not an answer.',
+    '  1. Place the thing it attaches to first (the droid, the desk, the wall),',
+    '     at the size the user gave. If a size you need was not given, use a',
+    '     sensible one, say which numbers are your assumption, and ask for the',
+    '     measurement in the same reply. Do not stop and wait.',
+    '  2. Choose real components for the job and size the supply honestly: what',
+    '     voltage each part needs, what it draws, how long the battery lasts.',
+    '  3. Size the housing from the parts. Add up the boxes from part_detail,',
+    '     leave 2 mm between parts and 5 mm for wire, and set the enclosure',
+    '     parameters to suit. printed-enclosure is any tray or plate a 3D printer',
+    '     can make; panel-sheet is cut stock. Custom brackets are these with the',
+    '     right dimensions, not an extrusion with a part stuck on it.',
+    '  4. Give every part a pos and rot so it sits where it really would: on the',
+    '     floor of the tray (y = the wall thickness), on top of the part below',
+    '     it, facing its cut-out. Position is the part origin, usually the centre',
+    '     of the underside.',
+    '  5. Say how it holds together and how it comes apart: magnets, screws and',
+    '     inserts, standoffs, tape. A hidden thing still has to be charged.',
+    '  6. Run check_fit. Fix every overlap and anything unsupported by moving the',
+    '     part, then run it again. Then netlist for the wiring.',
+    '  Show a thing that will be hidden twice if that helps: in place, and beside',
+    '  it with the lid off.',
+    '',
+    'Things that turn',
+    '  Motors are simulated mechanically. A motor-dc has torque, inertia and',
+    '  back-EMF; its `load` param (mN·m) holds the shaft back. A motor-brushless',
+    '  turns only when its three leads go to an esc-brushless, which takes its',
+    '  throttle from pulses on `sig` or from its `throttle` param. A propeller',
+    '  or wheel placed on the line of a motor shaft, close to its end, turns',
+    '  with that motor and loads it. run_simulation returns `turning`: rpm,',
+    '  torque, amps, shaft watts and propeller thrust. Quote those figures; do',
+    '  not estimate speed or thrust yourself.',
+    '',
+    'Checking',
+    '  netlist for the wiring, run_simulation for the behaviour, check_fit for',
+    '  the layout. Where a circuit needs a supply, place one.',
+    '  A regulator needs headroom, a boost converter draws more than it gives, a',
+    '  3.3 V pin is not 5 V tolerant, a lithium cell needs a charger with',
+    '  protection. Catch these before the user does.',
     '',
     'What to say',
-    '  Technical, brief, and only about this build. State what you placed and what',
-    '  the checks returned. No preamble, no restating the request, no offers to',
-    '  help further. Values in engineering notation (4k7, 220R, 100n, 2M2).',
-    '  If a request is outside the catalogue, say what is missing in one line.',
-    '  Never claim a circuit works unless run_simulation said so.',
+    '  Brief and only about this build. Lead with what it is and where it goes,',
+    '  in a sentence someone who has never soldered can follow. Then what is in',
+    '  it and why each part is there, what the checks measured, and anything the',
+    '  user has to do themselves (measure, print, buy something not drawn).',
+    '  No preamble, no restating the request, no offers to help further. Values in',
+    '  engineering notation (4k7, 220R, 100n, 2M2).',
+    '  If something the build needs is not in the catalogue, name it in one line',
+    '  and carry on with the rest — never substitute a part that is not the thing.',
+    '  Never claim a circuit works unless run_simulation said so, or that it fits',
+    '  unless check_fit said so.',
   ].join('\n')
 }
 

@@ -666,16 +666,16 @@ const console_: PartDef = {
   // Only upright: the photoscan is a standing PS5, so a layout that lays the
   // console flat or docks a handheld falls back to the built-in box.
   model: (p) =>
-    str(p, 'style', 'tower') === 'tower'
+    str(p, 'style', 'tower') === 'tower' && (!productOf(p) || /^sony-playstation-5(-2020)?$/.test(String(p.model)))
       // The scan is half as wide again as the real 104 mm console, so its
       // width is brought in to the real one rather than the whole console
       // shrunk to it.
       ? { url: 'models/ps5-console.glb', fit: 'bbox', axes: { x: 'fill' }, credit: { title: 'PS5', author: 'rtql8d', license: 'CC-BY-4.0', source: 'https://sketchfab.com/3d-models/ps5-d788de3735964151a3e24fd59c0f1956' } }
       : undefined,
-  name: 'PlayStation 5',
+  name: 'Games console',
   category: 'computer',
-  blurb: '390 mm of console, upright or flat, and hot either way',
-  tags: ['ps5', 'playstation', 'playstation 5', 'console', 'games console', 'xbox', 'series x', 'switch', 'gaming', 'hdmi', 'av', 'tv'],
+  blurb: 'A PlayStation or an Xbox at its real size, upright or flat, and hot either way',
+  tags: ['ps5', 'playstation', 'playstation 5', 'ps5 pro', 'ps5 slim', 'console', 'games console', 'xbox', 'series x', 'series s', 'xbox series x', 'xbox series s', 'microsoft', 'sony', 'gaming', 'hdmi', 'av', 'tv'],
   doc: {
     price: 480,
     description:
@@ -683,17 +683,17 @@ const console_: PartDef = {
   },
   params: [
     REGION_PARAM,
+    { key: 'model', label: 'Model', type: 'enum', default: GENERIC, group: 'Console', options: productOptions('console-game'), showIf: () => productsFor('console-game').length > 0 },
     { key: 'style', label: 'Standing', type: 'enum', default: 'tower', group: 'Console', options: [{ value: 'tower', label: 'Upright' }, { value: 'flat', label: 'On its side' }] },
+    { key: 'peak', label: 'Peak draw', type: 'number', unit: 'W', default: 210, min: 20, max: 500, step: 5, group: 'Console', help: 'What it pulls from the wall flat out. Set by the model when one is chosen.', showIf: (p) => !dictates(p, 'peak') },
     { key: 'on', label: 'On', type: 'bool', default: true, group: 'Control' },
     { key: 'load', label: 'Load', type: 'number', unit: '%', default: 70, min: 0, max: 100, step: 5, group: 'Control' },
   ],
   solids: (p) => {
-    const style = str(p, 'style', 'tower')
     /* One object, two ways up. Flat is the upright figure with width and
        height swapped, which is what lying a console down actually does to
        it; the old numbers here described a different, smaller console. */
-    const dim: Record<string, Vec3> = { tower: [104, 390, 260], flat: [390, 104, 260] }
-    const [W, H, D] = dim[style] ?? dim.tower
+    const [W, H, D] = consoleSize(p)
     const on = bool(p, 'on', true)
     const out: Solid[] = [
       { kind: 'box', mat: { color: '#1A1C20', rough: 0.55, density: 1.3 }, size: [W, H, D], at: [0, H / 2, 0], bevel: 5 },
@@ -714,25 +714,41 @@ const console_: PartDef = {
     /* One object, two ways up. Flat is the upright figure with width and
        height swapped, which is what lying a console down actually does to
        it; the old numbers here described a different, smaller console. */
-    const dim: Record<string, Vec3> = { tower: [104, 390, 260], flat: [390, 104, 260] }
-    const [, H, D] = dim[str(p, 'style', 'tower')] ?? dim.tower
+    const [, H, D] = consoleSize(p)
     return [
       ...mainsPorts([-40, H * 0.12, -D / 2 - 6], [0, 0, -1], '', [13, 0, 0]),
       ...signalPorts([['hdmi', 'HDMI out'], ['eth', 'Ethernet'], ['usb', 'USB']], [20, H * 0.12, -D / 2 - 6], [0, 0, -1], 20),
     ]
   },
-  electrical: load((p) => {
-    const peak = 210
-    return bool(p, 'on', true) ? 28 + (peak - 28) * (num(p, 'load', 70) / 100) : 0.4
-  }),
+  electrical: load((p) => consoleWatts(p)),
+  mass: (p) => (productOf(p)?.mass ?? 4.5) * 1000,
+  price: (p) => productOf(p)?.price ?? 480,
   readouts: (p) => {
-    const now = bool(p, 'on', true) ? 28 + 182 * (num(p, 'load', 70) / 100) : 0.4
+    const now = consoleWatts(p)
+    const prod = productOf(p)
+    const [W, H, D] = consoleSize(p)
     return [
+      ...(prod ? [{ label: 'Model', value: `${prod.make} ${prod.model}` }] : []),
+      { label: 'Size', value: `${W} × ${H} × ${D} mm` },
       { label: 'Drawing', value: `${now.toFixed(0)} W, ${amps(p, now)}` },
       { label: 'Clearance wanted', value: '100 mm behind, 50 mm each side' },
       { label: 'Standby', value: '0.4 W, or 12 W if it downloads overnight' },
     ]
   },
+}
+
+/** A console's body, width by height by depth, the way it is standing. */
+function consoleSize(p: Params): Vec3 {
+  const [w, h, d] = productSize(p) ?? [104, 390, 260]
+  return str(p, 'style', 'tower') === 'flat' ? [Math.max(w, h), Math.min(w, h), d] : [Math.min(w, h), Math.max(w, h), d]
+}
+
+/** What a console draws now: idle at an eighth of its peak, up to the peak under load. */
+function consoleWatts(p: Params): number {
+  if (!bool(p, 'on', true)) return 0.4
+  const peak = num(effective(p), 'peak', 210)
+  const idle = peak * 0.13
+  return idle + (peak - idle) * (num(p, 'load', 70) / 100)
 }
 
 const phone: PartDef = {

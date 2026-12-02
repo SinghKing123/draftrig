@@ -363,14 +363,18 @@ const dcMotor: PartDef = {
     { key: 'rpm', label: 'No-load speed', type: 'number', unit: 'rpm', default: 9000, min: 20, max: 40000, step: 100, group: 'Mechanical' },
     { key: 'rwind', label: 'Winding resistance', type: 'number', unit: 'Ω', default: 3.2, min: 0.05, max: 200, step: 0.1, group: 'Electrical' },
     { key: 'shaft', label: 'Shaft Ø', type: 'number', unit: 'mm', default: 2, min: 1, max: 12, step: 0.5, group: 'Mechanical' },
+    { key: 'load', label: 'Load on the shaft', type: 'number', unit: 'mN·m', default: 0, min: 0, max: 5000, step: 1, group: 'Mechanical', help: 'A torque holding the shaft back. Raise it past the stall torque and the motor stops and pulls its stall current.' },
   ],
+  spin: () => ({ at: [0, 10.2, 0], axis: [1, 0, 0] }),
   solids: (p) => {
     const d = 20.4, len = 25
     return [
       { kind: 'cyl', mat: { color: '#9BA2AA', rough: 0.42, metal: 1, density: 7.8 }, r: d / 2, h: len, rot: [0, 0, 90], at: [0, d / 2, 0] },
       { kind: 'box', mat: { color: '#9BA2AA', rough: 0.42, metal: 1, density: 7.8 }, size: [len, d * 0.86, d * 0.9], at: [0, d / 2, 0] },
       { kind: 'cyl', mat: { color: '#D9DDE2', rough: 0.5, density: 1.4 }, r: d * 0.42, h: 2.5, rot: [0, 0, 90], at: [len / 2 + 1, d / 2, 0] },
-      { kind: 'cyl', mat: 'steel', r: num(p, 'shaft', 2) / 2, h: 9, rot: [0, 0, 90], at: [len / 2 + 7, d / 2, 0], tag: 'shaft' },
+      { kind: 'cyl', mat: 'steel', r: num(p, 'shaft', 2) / 2, h: 9, rot: [0, 0, 90], at: [len / 2 + 7, d / 2, 0], tag: 'spin' },
+      // A flat on the shaft, so it can be seen to turn.
+      { kind: 'box', mat: 'brass', size: [5, num(p, 'shaft', 2) * 0.5, num(p, 'shaft', 2) * 1.1], at: [len / 2 + 9, d / 2 + num(p, 'shaft', 2) * 0.4, 0], tag: 'spin', noCollide: true },
       { kind: 'box', mat: 'copper', size: [1.5, 0.4, 4], at: [-len / 2 - 1.5, d / 2 + 3.5, 0] },
       { kind: 'box', mat: 'copper', size: [1.5, 0.4, 4], at: [-len / 2 - 1.5, d / 2 - 3.5, 0] },
     ]
@@ -383,7 +387,10 @@ const dcMotor: PartDef = {
   electrical: {
     // Modelled as winding resistance in series with a back-EMF source that the
     // solver updates from shaft speed each timestep.
-    devices: (p) => [{ type: 'resistor', r: num(p, 'rwind', 3.2), a: 'p', b: 'n' }],
+    devices: (p) => [
+      { type: 'resistor', r: num(p, 'rwind', 3.2), a: 'p', b: 'n' },
+      { type: 'behavioral', evalId: 'motor-dc', ref: 'n', pins: ['p'] },
+    ],
   },
   readouts: (p) => {
     const v = num(p, 'vnom', 6)

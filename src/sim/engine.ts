@@ -3,6 +3,7 @@ import { BehaviourRunner } from './behaviour/runner'
 import '@/sim/behaviour/library'
 import '@/sim/behaviour/displays'
 import '@/sim/behaviour/oled'
+import { bindMotion, dcMotor, type Drive, type Motion } from './motion'
 import { GROUND } from './circuit/mna'
 import { clearFramebuffers } from './display/framebuffer'
 import { useDoc, type Doc } from '@/state/doc'
@@ -73,6 +74,7 @@ class SimEngine {
   private signatures = new Map<string, string>()
   /** Rebuilt whenever the netlist is. */
   private behaviours: BehaviourRunner | null = null
+  private drives: Drive[] = []
 
   /* ---------------- lifecycle ---------------- */
 
@@ -154,6 +156,7 @@ class SimEngine {
     const nl = buildNetlist(doc)
     this.netlist = nl
     this.bindBehaviours(nl)
+    this.drives = bindMotion(doc, this.behaviourState)
     nl.circuit.reset()
     this.dirty = false
   }
@@ -384,6 +387,33 @@ class SimEngine {
       }
     }
 
+    /* Shafts: what each motor is doing, and what is turning with it. */
+    const motion: Record<string, import('@/state/sim').Spin> = {}
+    for (const d of this.drives) {
+      const m = this.behaviourState.get(d.source)?.motion as Motion | undefined
+      if (!m) continue
+      for (const t of d.turns) {
+        const omega = m.omega * t.sense
+        motion[t.id] = { omega, rpm: (omega * 60) / (2 * Math.PI), torque: m.torque, thrust: m.thrust, amps: m.amps, watts: m.watts, throttle: m.throttle }
+      }
+      if (d.source !== d.motor) motion[d.source] = { ...motion[d.motor] }
+      instI[d.motor] = m.amps
+      const inst = doc.instances[d.source]
+      if (!inst) continue
+      if (inst.defId === 'motor-dc') {
+        const k = dcMotor(inst.params)
+        power[d.source] = m.amps * m.amps * k.R
+        if (m.stalled > 0.25) {
+          issues.push({ severity: 'warning', instanceId: d.source, message: `Stalled — ${eng(Math.abs(m.amps), 'A')} in a winding that is not turning; it will overheat` })
+        }
+      } else {
+        const rated = parseFloat(String(inst.params.amps ?? '30')) || 30
+        if (m.amps > rated) {
+          issues.push({ severity: 'error', instanceId: d.source, message: `Overcurrent — ${eng(m.amps, 'A')} through a ${rated} A speed controller` })
+        }
+      }
+    }
+
     for (const w of nl.warnings) issues.push({ severity: 'warning', message: w })
     for (const e of nl.errors) issues.push({ severity: 'error', message: e })
 
@@ -395,6 +425,7 @@ class SimEngine {
       instI,
       power,
       glow,
+      motion,
       issues,
       converged: true,
     })

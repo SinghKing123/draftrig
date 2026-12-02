@@ -1031,6 +1031,7 @@ const brushlessMotor: PartDef = {
     { key: 'size', label: 'Frame', type: 'enum', default: '2212', group: 'Motor', options: Object.keys(MOTORS).map((m) => ({ value: m, label: m })) },
     { key: 'kv', label: 'kV', type: 'number', unit: 'rpm/V', default: 920, min: 300, max: 2800, step: 10, group: 'Motor' },
   ],
+  spin: () => ({ at: [0, 0, 0], axis: [0, 1, 0] }),
   solids: (p) => {
     const m = MOTORS[str(p, 'size', '2212')] ?? MOTORS['2212']
     const out: Solid[] = [
@@ -1041,14 +1042,14 @@ const brushlessMotor: PartDef = {
       // Stator windings, glimpsed below the bell.
       { kind: 'cyl', mat: { color: '#B5652E', metal: 0.8, rough: 0.4, density: 8.9, name: 'Copper windings' }, r: m.r * 0.82, h: 4, at: [0, 9, 0], seg: 24 },
       // Bell with its cooling cut-outs.
-      { kind: 'cyl', mat: { color: '#C4262C', metal: 0.7, rough: 0.35, density: 2.7 }, r: m.r, h: m.h - 10, at: [0, 11 + (m.h - 10) / 2, 0], seg: 36, chamfer: 1 },
+      { kind: 'cyl', mat: { color: '#C4262C', metal: 0.7, rough: 0.35, density: 2.7 }, r: m.r, h: m.h - 10, at: [0, 11 + (m.h - 10) / 2, 0], seg: 36, chamfer: 1, tag: 'spin' },
     ]
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2
-      out.push({ kind: 'box', mat: DARK, size: [m.r * 0.5, 0.4, 3], at: [Math.cos(a) * m.r * 0.5, 11 + (m.h - 10) + 0.1, Math.sin(a) * m.r * 0.5], rot: [0, (-a * 180) / Math.PI, 0], noCollide: true })
+      out.push({ kind: 'box', mat: DARK, size: [m.r * 0.5, 0.4, 3], at: [Math.cos(a) * m.r * 0.5, 11 + (m.h - 10) + 0.1, Math.sin(a) * m.r * 0.5], rot: [0, (-a * 180) / Math.PI, 0], noCollide: true, tag: 'spin' })
     }
-    out.push({ kind: 'cyl', mat: 'steel', r: m.shaft / 2 + 1.5, h: 8, at: [0, m.h + 5, 0], seg: 16 })
-    out.push({ kind: 'cyl', mat: 'alu-6063', r: m.shaft / 2 + 2.5, h: 4, at: [0, m.h + 10, 0], seg: 6 })
+    out.push({ kind: 'cyl', mat: 'steel', r: m.shaft / 2 + 1.5, h: 8, at: [0, m.h + 5, 0], seg: 16, tag: 'spin' })
+    out.push({ kind: 'cyl', mat: 'alu-6063', r: m.shaft / 2 + 2.5, h: 4, at: [0, m.h + 10, 0], seg: 6, tag: 'spin' })
     ;['#1A1C1E', '#1A1C1E', '#1A1C1E'].forEach((c, i) => {
       out.push({ kind: 'tube', mat: { color: c, rough: 0.6, density: 1.2 }, r: 0.9, seg: 6, path: [[m.r * 0.6, 4, -2 + i * 2], [m.r + 20, 3, -3 + i * 3], [m.r + 50, 2, -4 + i * 4]] })
     })
@@ -1138,6 +1139,7 @@ const propeller: PartDef = {
     }
     return out
   },
+  spin: () => ({ at: [0, 0, 0], axis: [0, 1, 0], whole: true }),
   ports: () => [{ id: 'bore', label: 'Hub bore', kind: 'mechanical', pos: [0, 0, 0], dir: [0, -1, 0], mate: { type: 'hole', size: 5 } }],
   readouts: (p) => {
     const d = num(p, 'dia', 10)
@@ -1157,7 +1159,9 @@ const esc: PartDef = {
   blurb: 'Battery in, three phases out, throttle on a servo lead',
   tags: ['esc', 'electronic speed controller', 'brushless', 'drone', 'rc', '30a', 'bec'],
   doc: { price: 12, description: 'A speed controller for one brushless motor. It reads a servo-style pulse, 1 to 2 ms, and commutates the three phases in turn. Its current rating wants to comfortably exceed what the motor and prop actually draw.' },
-  params: [{ key: 'amps', label: 'Rating', type: 'enum', default: '30', group: 'ESC', options: ['20', '30', '40', '60'].map((a) => ({ value: a, label: `${a} A` })) }],
+  params: [{ key: 'amps', label: 'Rating', type: 'enum', default: '30', group: 'ESC', options: ['20', '30', '40', '60'].map((a) => ({ value: a, label: `${a} A` })) },
+    { key: 'throttle', label: 'Throttle', type: 'number', unit: '%', default: 0, min: 0, max: 100, step: 1, group: 'Control', help: 'Used when nothing is driving the signal lead. With a controller on it, the pulses decide.' },
+  ],
   solids: (p) => {
     const a = parseFloat(str(p, 'amps', '30'))
     const L = 40 + a * 0.4
@@ -1193,6 +1197,7 @@ const esc: PartDef = {
       { type: 'resistor', r: 400, a: 'bp', b: 'bn' },
       { type: 'short', a: 'bn', b: 'becn' },
       { type: 'resistor', r: 1e6, a: 'sig', b: 'becn' },
+      { type: 'behavioral', evalId: 'esc', ref: 'bn', pins: ['bp', 'sig'] },
     ],
     limits: { vmax: 17 },
   },

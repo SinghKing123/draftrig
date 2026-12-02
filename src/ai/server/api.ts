@@ -132,9 +132,7 @@ export async function handleApi(request: Request, env: ApiEnv, who: string, dev 
     }
     const outOf = (account: Account): Response =>
       fail(
-        account.plan === 'pro'
-          ? `You have used this month's credits. They reset ${when(account.resets, account.period)}.`
-          : `You have used today's free credits. They reset ${when(account.resets, account.period)}.`,
+        `You have used this month's ${account.plan === 'pro' ? 'Pro' : 'free'} credits. They reset ${when(account.resets, account.period)}.`,
         402,
         'no_credits',
         account,

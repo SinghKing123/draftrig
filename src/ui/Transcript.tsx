@@ -20,7 +20,7 @@ import { useDrafter } from '@/state/drafter'
 import type { Card, ControlSpec, Entry, ProbeSpec } from '@/ai/drafter/entries'
 import { electricalNets, eng, measure, type Reading } from '@/ai/drafter/measure'
 import { getPart } from '@/parts/kernel/registry'
-import { IconBoard, IconCopy, IconPlay, IconUndo } from '@/ui/Icons'
+import { IconBoard, IconCheck, IconChevron, IconCopy, IconPencil, IconPlay, IconUndo } from '@/ui/Icons'
 import { snapshot } from '@/ui/BuildPreview'
 
 /**
@@ -452,6 +452,12 @@ function Line({
     return (
       <div className="dft-ask">
         <div className="dft-ask-body">
+          {entry.about?.length ? (
+            <ul className="dft-about dft-about-said">
+              {entry.about.slice(0, 4).map((n) => <li key={n}><i /><span>{n}</span></li>)}
+              {entry.about.length > 4 ? <li><span>{entry.about.length - 4} more</span></li> : null}
+            </ul>
+          ) : null}
           {entry.text ? <p>{entry.text}</p> : null}
           {entry.files.length ? (
             <ul className="dft-files">
@@ -483,6 +489,14 @@ function Line({
       <div className="dft-say">
         {entry.text.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
         <CopyButton text={entry.text} />
+      </div>
+    )
+  }
+  if (entry.kind === 'edit') {
+    return (
+      <div className="dft-edit">
+        <IconPencil size={11} />
+        <span>You {entry.lines.join(', ')}</span>
       </div>
     )
   }
@@ -529,22 +543,95 @@ function Line({
  * answer. While they are happening they are shown as they land; once the
  * reply is finished they fold to one line you can open.
  */
-function Steps({ steps, live }: { steps: Extract<Entry, { kind: 'did' }>[]; live: boolean }) {
+type Did = Extract<Entry, { kind: 'did' }>
+type Stage = 'place' | 'wire' | 'change' | 'read' | 'plug' | 'check'
+
+const stageOf = (text: string): Stage =>
+  text.startsWith('+ ') ? 'place' : text.startsWith('wire ') ? 'wire' : text.startsWith('plug ') ? 'plug' : /^(fit|netlist|simulat|ran |board check)/.test(text) ? 'check' : /^(move |− |unwire|remove)|· \S+ = /.test(text) ? 'change' : 'read'
+
+const STAGE: Record<Stage, { doing: string; done: (n: number) => string }> = {
+  place: { doing: 'Placing parts', done: (n) => `Placed ${n} ${n === 1 ? 'part' : 'parts'}` },
+  wire: { doing: 'Running wires', done: (n) => `Ran ${n} ${n === 1 ? 'wire' : 'wires'}` },
+  change: { doing: 'Changing the build', done: (n) => `Made ${n} ${n === 1 ? 'change' : 'changes'}` },
+  plug: { doing: 'Plugging in', done: (n) => `Plugged in ${n} ${n === 1 ? 'thing' : 'things'}` },
+  check: { doing: 'Checking it', done: (n) => `Checked the build${n > 1 ? ` · ${n} checks` : ''}` },
+  read: { doing: 'Reading the build', done: (n) => `Read the build${n > 1 ? ` · ${n} lookups` : ''}` },
+}
+
+/** The parts a line names, so pointing at the line can point at them. */
+function partsNamed(text: string, byName: Map<string, string>): string[] {
+  const names =
+    text.startsWith('+ ') ? [text.slice(2)]
+    : text.startsWith('wire ') ? text.slice(5).split(' · ')[0].split(' → ').map((end) => end.slice(0, end.lastIndexOf(':')))
+    : text.startsWith('plug ') ? text.slice(5).split(' · ')[0].split(' → ')
+    : text.startsWith('move ') ? [text.slice(5)]
+    : text.includes(' · ') ? [text.split(' · ')[0]]
+    : []
+  return names.map((n) => byName.get(n)).filter((id): id is string => Boolean(id))
+}
+
+/**
+ * One stage of a piece of work: placing, wiring, changing, reading.
+ *
+ * Sixty lines of placing and wiring are the proof of the work, not the
+ * answer, and read as noise. Said as "placed 26 parts, ran 37 wires" they
+ * are the plan the agent followed. A stage opens to its lines, and a line
+ * points at the part it is about: hover it and the part lights in the
+ * canvas, press it and the part is picked.
+ */
+function StageRow({ stage, steps, live }: { stage: Stage; steps: Did[]; live: boolean }) {
+  const [open, setOpen] = useState(false)
+  const instances = useDoc((s) => s.doc.instances)
+  const byName = useMemo(() => new Map(Object.values(instances).map((i) => [i.name, i.id])), [instances])
   const failed = steps.filter((x) => !x.ok).length
-  const rows = steps.map((e) => (
-    <div className="dft-did" data-ok={e.ok} key={e.id}>
-      <span className="dft-mark">{e.ok ? '\u00b7' : '!'}</span>
-      <code>{e.text}</code>
-    </div>
-  ))
-  if (live || steps.length < 3) return <>{rows}</>
+  const shown = open ? steps : live ? steps.slice(-4) : []
   return (
-    <details className="dft-steps">
-      <summary>
-        {steps.length} steps{failed ? ` \u00b7 ${failed} failed` : ''}
-      </summary>
-      {rows}
-    </details>
+    <div className="dft-stage" data-live={live} data-open={open}>
+      <button className="dft-stage-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="dft-stage-mark">{live ? <i /> : <IconCheck size={11} />}</span>
+        <span>{live ? STAGE[stage].doing : STAGE[stage].done(steps.length - failed)}</span>
+        {live ? <em>{steps.length}</em> : null}
+        {failed ? <em data-bad>{failed} failed</em> : null}
+        <IconChevron size={9} className="dft-stage-chev" />
+      </button>
+      {shown.length ? (
+        <div className="dft-stage-rows" onMouseLeave={() => useDoc.getState().setHovered(null)}>
+          {shown.map((e) => {
+            const ids = partsNamed(e.text, byName)
+            return (
+              <button
+                className="dft-did"
+                data-ok={e.ok}
+                key={e.id}
+                disabled={!ids.length}
+                onMouseEnter={() => useDoc.getState().setHovered(ids[0] ?? null)}
+                onClick={() => ids.length && useDoc.getState().select(ids)}
+              >
+                <span className="dft-mark">{e.ok ? '·' : '!'}</span>
+                <code>{e.text}</code>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function Steps({ steps, live }: { steps: Did[]; live: boolean }) {
+  const stages: { stage: Stage; steps: Did[] }[] = []
+  for (const s of steps) {
+    const stage = stageOf(s.text)
+    const last = stages[stages.length - 1]
+    if (last && last.stage === stage) last.steps.push(s)
+    else stages.push({ stage, steps: [s] })
+  }
+  return (
+    <div className="dft-stages">
+      {stages.map((g, i) => (
+        <StageRow key={g.steps[0].id} stage={g.stage} steps={g.steps} live={live && i === stages.length - 1} />
+      ))}
+    </div>
   )
 }
 

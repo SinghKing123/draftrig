@@ -178,8 +178,9 @@ create table if not exists public.drafter_plans (
 );
 
 insert into public.drafter_plans (plan, credits, period) values
-  ('free', 40, 'day'),
-  ('pro', 3000, 'month')
+  ('free', 15, 'month'),
+  ('pro', 500, 'month')
+on conflict (plan) do update set credits = excluded.credits, period = excluded.period
 on conflict (plan) do nothing;
 
 alter table public.drafter_plans enable row level security;

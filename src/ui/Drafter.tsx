@@ -17,6 +17,8 @@ import { activeChat, useDrafter, type Entry } from '@/state/drafter'
 import { AGENT_LIST, agentOf } from '@/ai/drafter/agents'
 import { Transcript } from '@/ui/Transcript'
 import { IconClip, IconPencil, IconPlus, IconSend, IconTrash, IconX } from '@/ui/Icons'
+import { useDoc } from '@/state/doc'
+import { useBench } from '@/state/bench'
 
 /** One array, so an empty transcript is not a new object every render. */
 const EMPTY: Entry[] = []
@@ -69,6 +71,19 @@ export function Composer({
   const [draft, setDraft] = useState('')
   const files = useRef<HTMLInputElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
+  /* What is picked in the canvas goes with the request, and is shown so. */
+  const selection = useDoc((s) => s.selection)
+  const instances = useDoc((s) => s.doc.instances)
+  const picked = selection.map((id) => instances[id]).filter(Boolean)
+
+  /* The canvas offering words: "fix this", "explain that". Written here to
+     be read and sent, not sent for you. */
+  const offer = useBench((s) => s.offer)
+  useEffect(() => {
+    if (!offer) return
+    setDraft(offer.text)
+    field.current?.focus()
+  }, [offer])
 
   useEffect(() => {
     const el = field.current
@@ -96,6 +111,20 @@ export function Composer({
               </button>
             </li>
           ))}
+        </ul>
+      ) : null}
+      {picked.length ? (
+        <ul className="dft-about" aria-label="Selected in the canvas">
+          {picked.slice(0, 4).map((inst) => (
+            <li key={inst.id}>
+              <i />
+              <span>{inst.name}</span>
+              <button type="button" onClick={() => useDoc.getState().toggleSelect(inst.id)} aria-label={`Leave ${inst.name} out`}>
+                <IconX size={9} />
+              </button>
+            </li>
+          ))}
+          {picked.length > 4 ? <li><span>{picked.length - 4} more</span></li> : null}
         </ul>
       ) : null}
       <form

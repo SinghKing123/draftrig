@@ -3280,3 +3280,38 @@ kbd {
 }
 .dft-say:hover .dft-copy, .dft-copy:focus-visible { opacity: 1; }
 .dft-copy:hover { background: var(--bg-2); color: var(--tx-0); }
+
+/* ------------------------------------------------------------------
+   Work as stages, hand edits, and what a request was about
+   ------------------------------------------------------------------ */
+.dft-stages { display: grid; gap: 2px; margin: 2px 0; }
+.dft-stage-head {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 26px; padding: 2px 6px 2px 2px; border-radius: 7px;
+  text-align: left; font-size: var(--fs-sm); color: var(--tx-1);
+}
+.dft-stage-head:hover { background: var(--bg-2); color: var(--tx-0); }
+.dft-stage-mark { flex: none; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, #2fae62 16%, transparent); color: #2fae62; }
+.dft-stage[data-live='true'] .dft-stage-mark { background: transparent; }
+.dft-stage[data-live='true'] .dft-stage-mark i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--tx-3); border-top-color: var(--brand, #4da3ff); animation: dft-spin 700ms linear infinite; }
+@keyframes dft-spin { to { transform: rotate(360deg); } }
+.dft-stage[data-live='true'] .dft-stage-head { color: var(--tx-0); font-weight: 600; }
+.dft-stage-head em { font-style: normal; font-family: var(--mono, ui-monospace, monospace); font-size: var(--fs-xs); color: var(--tx-3); }
+.dft-stage-head em[data-bad] { color: var(--warn, #e0a33a); }
+.dft-stage-chev { margin-left: auto; color: var(--tx-3); transition: transform 140ms; }
+.dft-stage[data-open='true'] .dft-stage-chev { transform: rotate(90deg); }
+.dft-stage-rows { display: grid; gap: 1px; margin: 2px 0 6px 9px; padding-left: 14px; border-left: 1px solid var(--line-2, var(--line)); }
+.dft-stage-rows .dft-did { width: 100%; padding: 1px 5px; border-radius: 5px; text-align: left; }
+.dft-stage-rows button.dft-did:not(:disabled) { cursor: pointer; }
+.dft-stage-rows button.dft-did:not(:disabled):hover { background: var(--bg-2); color: var(--tx-0); }
+.dft-stage-rows button.dft-did:disabled { cursor: default; }
+
+.dft-about { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; padding: 0; list-style: none; }
+.dft-about li { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 4px 0 8px; border-radius: 11px; font-size: var(--fs-xs); font-weight: 550; color: var(--brand, #4da3ff); background: color-mix(in srgb, var(--brand, #4da3ff) 12%, transparent); }
+.dft-about li > i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; }
+.dft-about li > span { padding-right: 4px; }
+.dft-about li > button { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; color: inherit; opacity: 0.7; }
+.dft-about li > button:hover { opacity: 1; background: color-mix(in srgb, currentColor 16%, transparent); }
+.dft-about-said { justify-content: flex-end; margin-bottom: 4px; }
+
+.dft-edit { display: flex; align-items: baseline; gap: 7px; font-size: var(--fs-xs); color: var(--tx-3); }
+.dft-edit svg { flex: none; transform: translateY(1px); }

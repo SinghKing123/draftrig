@@ -370,7 +370,7 @@ function walk(
 
     // A solid kept beside the model cannot share a merged mesh with one the
     // model replaces, or hiding one would hide both.
-    const key = materialKey(s.mat) + (withModel ? '|with-model' : '')
+    const key = materialKey(s.mat) + (withModel ? '|with-model' : '') + (s.tag === 'spin' ? '|spin' : '')
     let bucket = buckets.get(key)
     if (!bucket) {
       bucket = { key, material: resolveMaterial(s.mat), geos: [], tags: new Set(), withModel }

@@ -16,6 +16,21 @@ export interface SimIssue {
   connectionId?: string
 }
 
+/** A turning part, as published for the view and the readouts. */
+export interface Spin {
+  /** rad/s, signed in the part's own sense. */
+  omega: number
+  rpm: number
+  /** N·m */
+  torque: number
+  /** N */
+  thrust: number
+  amps: number
+  /** W at the shaft. */
+  watts: number
+  throttle?: number
+}
+
 export interface SimState {
   running: boolean
   /** Simulated seconds elapsed. */
@@ -43,6 +58,8 @@ export interface SimState {
   power: Record<string, number>
   /** instanceId -> 0..1 emissive drive for LEDs and displays. */
   glow: Record<string, number>
+  /** instanceId -> what its shaft is doing. Loads carry their motor's figures. */
+  motion: Record<string, Spin>
 
   issues: SimIssue[]
   probes: Probe[]
@@ -76,6 +93,7 @@ export const useSim = create<SimState>()((set) => ({
   instI: {},
   power: {},
   glow: {},
+  motion: {},
 
   issues: [],
   probes: [],
@@ -101,5 +119,5 @@ export const useSim = create<SimState>()((set) => ({
   publish: (patch) => set(patch),
 
   resetOutputs: () =>
-    set({ time: 0, nodeV: {}, wireI: {}, instI: {}, power: {}, glow: {}, issues: [], converged: true, realtimeRatio: 1 }),
+    set({ time: 0, nodeV: {}, wireI: {}, instI: {}, power: {}, glow: {}, motion: {}, issues: [], converged: true, realtimeRatio: 1 }),
 }))
