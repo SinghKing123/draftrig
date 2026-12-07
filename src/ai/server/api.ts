@@ -39,7 +39,12 @@ export interface ApiEnv {
 }
 
 const MAX_BODY = 2_000_000
-const MAX_MESSAGES = 120
+/*
+ * One turn of a big build can be several hundred tool calls, each a message
+ * of its own. Earlier turns arrive shortened (see ai/drafter/compact), and
+ * MAX_BODY is what bounds the size; this only stops something runaway.
+ */
+const MAX_MESSAGES = 600
 
 const json = (body: unknown, status: number): Response =>
   new Response(JSON.stringify(body), {

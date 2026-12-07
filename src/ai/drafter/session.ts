@@ -18,6 +18,7 @@ import type { Account, ChatMessage, DrafterHealth, DrafterReply, ToolCall, ToolS
 import { authHeaders } from './account'
 import { DRAFTER_ROUTE, isError } from './protocol'
 import { runTool, specsFor, systemPrompt } from './tools'
+import { compact } from './compact'
 
 /**
  * How many times round before it is stopped.
@@ -127,7 +128,7 @@ export async function runTurn(
   const system: ChatMessage = { role: 'system', content: systemPrompt(agent) }
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const reply = await post([system, ...history, ...added], tools, opts.model)
+    const reply = await post([system, ...compact(history), ...added], tools, opts.model)
 
     if ('error' in reply) {
       if (reply.account) hooks.onAccount?.(reply.account)

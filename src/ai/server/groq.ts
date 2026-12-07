@@ -26,7 +26,12 @@ const GROQ = 'https://api.groq.com/openai/v1'
 
 /** Bigger than any real turn, small enough that a loop cannot fill a log. */
 const MAX_BODY = 2_000_000
-const MAX_MESSAGES = 80
+/*
+ * One turn of a big build can be several hundred tool calls, each a message
+ * of its own. Earlier turns arrive shortened (see ai/drafter/compact), and
+ * MAX_BODY is what bounds the size; this only stops something runaway.
+ */
+const MAX_MESSAGES = 600
 /** Groq is fast; a turn that has not answered in this long has gone wrong. */
 const TIMEOUT_MS = 60_000
 
