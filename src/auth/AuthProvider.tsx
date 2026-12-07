@@ -104,6 +104,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // signs the person out instead.
       cacheLocation="localstorage"
       useRefreshTokens
+      // A session cached without a refresh token (the API not granting
+      // offline access) would otherwise be a dead end the moment its access
+      // token expires. This lets the SDK ask Auth0's own session instead.
+      useRefreshTokensFallback
     >
       <TokenBridge />
       {children}
@@ -119,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  * has to arrive by a back channel rather than as a constructor argument.
  */
 function TokenBridge() {
-  const { isAuthenticated, user, getAccessTokenSilently } = useAuth0()
+  const { isAuthenticated, user, getAccessTokenSilently, logout } = useAuth0()
 
   useEffect(() => {
     currentSub = isAuthenticated ? (user?.sub ?? null) : null
@@ -130,7 +134,7 @@ function TokenBridge() {
       if (!isAuthenticated) return null
       try {
         return (await getAccessTokenSilently()) ?? null
-      } catch {
+      } catch (e) {
         // getAccessTokenSilently failed — most often a missing refresh token
         // when the cached entry was written without one (e.g. after a login
         // that did not issue offline_access). The access token itself may
@@ -147,13 +151,27 @@ function TokenBridge() {
         } catch {
           // localStorage unavailable or corrupt — fall through to null
         }
+        /*
+         * No token, and Auth0 says none can be had without signing in again.
+         * The cached profile still says signed in, so the site would show
+         * the person as signed in while every request goes out anonymous:
+         * Drafter answers "Sign in", the sign-in page sees a user and sends
+         * them straight back, and round it goes. End the local session (no
+         * redirect) so the next "Sign in" is a real one.
+         */
+        if (deadSession(e)) void logout({ openUrl: false })
         return null
       }
     })
-  }, [isAuthenticated, getAccessTokenSilently])
+  }, [isAuthenticated, getAccessTokenSilently, logout])
 
   return null
 }
+
+/** Auth0's answers that mean "sign in again", as opposed to a network blip. */
+const DEAD = new Set(['login_required', 'missing_refresh_token', 'invalid_grant', 'consent_required', 'interaction_required'])
+export const deadSession = (e: unknown): boolean =>
+  typeof e === 'object' && e !== null && DEAD.has(String((e as { error?: unknown }).error))
 
 export function useAuth(): AuthState {
   /*
