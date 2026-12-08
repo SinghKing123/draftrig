@@ -33,17 +33,17 @@ const ONLY = process.argv[3]
 const SHOTS = [
   {
     name: 'layout',
-    starter: 'room-setup',
-    cam: [34, 52, 0.66],
-    pick: 'desk',
+    starter: 'motion-simulator',
+    cam: [40, 62, 0.72],
+    pick: 'actuator-servo',
     mode: 'build',
     vh: 900,
     clip: { x: 0, y: 0, width: 1300, height: 900 },
   },
   {
     name: 'wire',
-    starter: 'lcd',
-    cam: [24, 50, 0.7],
+    starter: 'cnc-router',
+    cam: [52, 66, 0.6],
     pick: null,
     mode: 'wire',
     vh: 900,
@@ -73,6 +73,12 @@ const SHOTS = [
     clip: { x: 0, y: 0, width: 1250, height: 866 },
   },
 ]
+
+/* The same rig, whole windows, for the tab strip above the row. */
+SHOTS.push(
+  { name: 'router', starter: 'cnc-router', cam: [34, 64, 0.72], pick: 'spindle-cnc', mode: 'build', vh: 1000, clip: { x: 0, y: 0, width: 1600, height: 1000 }, wide: true },
+  { name: 'simulator', starter: 'motion-simulator', cam: [40, 64, 0.72], pick: 'actuator-servo', mode: 'build', vh: 1000, clip: { x: 0, y: 0, width: 1600, height: 1000 }, wide: true },
+)
 
 /* Three times the widest a card gets on a desktop row. */
 const MAX_W = 960
@@ -178,7 +184,7 @@ for (const s of SHOTS) {
       g.drawImage(img, 0, 0, w, h)
       return cv.toDataURL('image/jpeg', 0.84).split(',')[1]
     },
-    [png.toString('base64'), MAX_W],
+    [png.toString('base64'), s.wide ? 1280 : MAX_W],
   )
   writeFileSync(`${OUT}/${s.name}.jpg`, Buffer.from(jpg, 'base64'))
   const info = await page.evaluate(() => {

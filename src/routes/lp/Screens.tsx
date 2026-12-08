@@ -28,9 +28,9 @@ interface Screen {
 const SCREENS: Screen[] = [
   {
     tab: 'Build',
-    src: '/shots/ui/car-1.jpg',
-    name: 'Extrusion shop rack',
-    alt: 'A shop rack built from aluminium extrusion in the Draftrig editor, with the parts tree and inspector open',
+    src: '/shots/ui/ui-router.jpg',
+    name: 'CNC router',
+    alt: 'A gantry CNC router in the Draftrig editor, with its spindle selected and the inspector open',
   },
   {
     tab: 'Wire',
@@ -46,9 +46,9 @@ const SCREENS: Screen[] = [
   },
   {
     tab: 'Inspect',
-    src: '/shots/ui/ui-desk.jpg',
-    name: 'Studio desk',
-    alt: 'The Draftrig editor with a studio desk selected and the properties panel showing its dimensions',
+    src: '/shots/ui/ui-simulator.jpg',
+    name: 'Motion simulator',
+    alt: 'The Draftrig editor with one leg of a motion simulator selected and the properties panel showing what it can push',
   },
   {
     tab: 'BOM',

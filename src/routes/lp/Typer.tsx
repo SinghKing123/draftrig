@@ -5,7 +5,7 @@ import { REDUCED, useMedia } from '@/ui/motion'
  * The headline word, retyped.
  *
  * "Build anything" is a claim, and a claim is cheap. Watching the word
- * get deleted and replaced by circuits, then cinemas, then racks, is
+ * get deleted and replaced by simulators, then drones, then cinemas, is
  * the same claim made as evidence — and it is the one piece of motion
  * on this page doing the job of a sentence rather than decorating one.
  *
@@ -32,8 +32,8 @@ import { REDUCED, useMedia } from '@/ui/motion'
  * reads as a dropped frame at 104.
  *
  * The badge changes with the word and carries that thing's real size
- * out of the catalogue: a cinema measures 4800 x 6600, a 555 blinker
- * measures 154 x 58. The joke only works because the numbers are true.
+ * out of the catalogue: a cinema measures 4800 x 6600, a quadcopter
+ * measures 754 x 528. The joke only works because the numbers are true.
  */
 
 interface Word {
@@ -42,14 +42,14 @@ interface Word {
   size: string
 }
 
-const HOME: Word = { word: 'anything', size: '4310 × 3710' }
+const HOME: Word = { word: 'anything', size: '3259 × 1765' }
 
 const ROUND: Word[] = [
-  { word: 'circuits', size: '154 × 58' },
+  { word: 'simulators', size: '3259 × 1765' },
+  { word: 'drones', size: '754 × 528' },
   { word: 'cinemas', size: '4800 × 6600' },
-  { word: 'desks', size: '1400 × 700' },
-  { word: 'racks', size: '553 × 460' },
-  { word: 'studios', size: '3600 × 3000' },
+  { word: 'arcades', size: '420 × 536' },
+  { word: 'routers', size: '752 × 514' },
 ]
 
 /** Before the first deletion, so the sentence can be read as written. */

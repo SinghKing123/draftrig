@@ -65,6 +65,16 @@ function rank(row: LibRow, needle: string): number {
   return -1
 }
 
+/** What an untyped search shows first: the parts people do not expect to find. */
+const FIRST = [
+  'actuator-servo', 'spindle-cnc', 'seat-racing', 'axis-ballscrew', 'wheel-rim', 'motor-brushless',
+  'projector', 'drive-servo', 'frame-hexapod', 'propeller', 'inverter-spindle', 'wheelbase-direct',
+]
+const SHELF = [...LIBRARY].sort((a, b) => {
+  const [i, j] = [FIRST.indexOf(a.id), FIRST.indexOf(b.id)]
+  return (i < 0 ? FIRST.length : i) - (j < 0 ? FIRST.length : j)
+})
+
 export function Library() {
   const [q, setQ] = useState('')
   const list = useRef<HTMLDivElement>(null)
@@ -72,7 +82,7 @@ export function Library() {
 
   const hits = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    if (!needle) return LIBRARY
+    if (!needle) return SHELF
     return LIBRARY.map((row) => ({ row, r: rank(row, needle) }))
       .filter((h) => h.r >= 0)
       .sort((a, b) => a.r - b.r || a.row.n.length - b.row.n.length)

@@ -1,15 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BRAND, pageTitle } from '@/brand'
 import { Wordmark } from '@/ui/Logo'
 import { Reveal, useMedia, useScrolled } from '@/ui/motion'
 import { ModelCredits } from '@/ui/ModelCredits'
-import { BuildClip } from './Film'
+import { IconMoon, IconSun } from '@/ui/Icons'
+import { readSiteTheme, writeSiteTheme, type SiteTheme } from '@/state/siteTheme'
 import { Arcs, Grid } from './lp/Paper'
 import { Typer } from './lp/Typer'
 import { Steps } from './lp/Steps'
 import { Floor } from './lp/Floor'
-import { AgentShow } from './lp/AgentShow'
+import { HeroFilm } from './lp/HeroFilm'
 import { Screens } from './lp/Screens'
 import { Library } from './lp/Library'
 import { Gallery } from './lp/Gallery'
@@ -26,9 +27,8 @@ import { Gallery } from './lp/Gallery'
  * own near-blacks so they stopped reading as holes, and it was still a
  * column of pictures with headlines over them.
  *
- * So the page opens with the editor running — the real meshes, the real
- * three.js, loading as you arrive — and everything under it is either
- * something you can move or something you can search. The screenshots
+ * So the page opens on the dashboard being used (see `HeroFilm`), then the
+ * machines it ships, each of which opens. The screenshots
  * that remain are half a measure wide and behind a tab strip that names
  * the workspace each one is in, which makes them an index of the
  * product rather than a slideshow of it.
@@ -86,21 +86,69 @@ function GithubGlyph() {
   )
 }
 
+/** What the address bar is tinted, matching each page's ground. */
+const BAR = { light: '#FDFBF7', dark: '#0E0D0C' }
+
+/*
+ * Light or dark, from the same saved choice as the dashboard.
+ *
+ * Light until somebody asks otherwise: that is the page as designed, and
+ * the dark one is the editor's own warm near-blacks, offered rather than
+ * imposed. 'system', which only the dashboard can set, follows the machine.
+ *
+ * The page's ground reaches past the page: the body behind an overscroll
+ * bounce and the phone's address bar both follow it, and are put back on
+ * the way out so the next page is not left dark.
+ */
+function usePageTheme(): [boolean, () => void] {
+  const [choice, setChoice] = useState<SiteTheme | null>(readSiteTheme)
+  const sysDark = useMedia('(prefers-color-scheme: dark)')
+  const dark = choice === 'dark' || (choice === 'system' && sysDark)
+
+  useEffect(() => {
+    const root = document.documentElement
+    const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    root.dataset.surface = dark ? 'dark' : 'light'
+    bar?.setAttribute('content', dark ? BAR.dark : BAR.light)
+    return () => {
+      root.dataset.surface = 'light'
+      bar?.setAttribute('content', BAR.light)
+    }
+  }, [dark])
+
+  const flip = (): void => {
+    const next = dark ? 'light' : 'dark'
+    writeSiteTheme(next)
+    setChoice(next)
+  }
+  return [dark, flip]
+}
+
 export function Landing() {
   const scrolled = useScrolled()
   const wide = useMedia(WIDE)
+  const [dark, flipTheme] = usePageTheme()
 
   useEffect(() => {
     document.title = pageTitle()
   }, [])
 
   return (
-    <div className="dr">
+    <div className="dr" data-theme={dark ? 'dark' : 'light'}>
       <header className="dr-nav" data-stuck={scrolled || undefined}>
         <Link to="/" className="dr-mark" aria-label={BRAND.name}>
-          <Wordmark size={19} />
+          <Wordmark size={19} onDark={dark} />
         </Link>
         <div className="dr-nav-end">
+          <button
+            type="button"
+            className="dr-link dr-theme"
+            onClick={flipTheme}
+            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={dark ? 'Light mode' : 'Dark mode'}
+          >
+            {dark ? <IconSun size={17} /> : <IconMoon size={17} />}
+          </button>
           <a className="dr-link dr-link-gh" href={BRAND.social.github} target="_blank" rel="noreferrer">
             <GithubGlyph />
             <span>GitHub</span>
@@ -128,85 +176,32 @@ export function Landing() {
               Buy nothing.
             </Reveal>
           </h1>
-          {wide && (
-            <>
-              <Reveal now delay={260}>
-                <p className="dr-hero-sub">
-                  Describe a build or lay it out by hand. Wire it, program it and run it in the browser.
-                </p>
-              </Reveal>
-              <Reveal now delay={340} className="dr-cta">
-                <Link className="dr-btn dr-btn-go" to="/projects">
-                  Open the editor<span className="arr" aria-hidden="true" />
-                </Link>
-                <a className="dr-btn dr-btn-ghost" href="#agent">
-                  See the agent work
-                </a>
-              </Reveal>
-            </>
-          )}
+          <Reveal now delay={280} className="dr-cta">
+            <Link className="dr-btn dr-btn-go" to="/projects">
+              {wide ? 'Open the editor' : 'See the builds'}
+              <span className="arr" aria-hidden="true" />
+            </Link>
+            <Link className="dr-btn dr-btn-ghost" to="/signin">
+              Sign in free
+            </Link>
+          </Reveal>
         </div>
 
-        {/*
-          * A phone gets no live room (see WIDE), so the space under the
-          * headline carries a recording of one instead.
-          *
-          * It was a still until now, and a still of a circuit is the one
-          * thing that cannot show a circuit working: the whole claim is
-          * that the display is lit because something clocked it, and a
-          * photograph of a lit display is what a mock-up looks like too.
-          * The clip is the editor running, 154 kB against the room's
-          * 26.2 MB, and it costs less than the 219 kB still it replaced.
-          */}
-        {!wide && (
-          <div className="dr-w dr-hero-phone">
-            <Reveal now delay={240} className="dr-hero-clip">
-              <BuildClip
-                clip="clip-run"
-                alt="A scoreboard running in Draftrig: an Uno driving a character LCD that reads DRAFTRIG Scoreboard"
-              />
-            </Reveal>
-            <Reveal now delay={340}>
-              <p className="dr-hero-sub">Lay out a build, wire it, program it and run it.</p>
-            </Reveal>
-            <Reveal now delay={420} className="dr-cta">
-              <Link className="dr-btn dr-btn-go" to="/projects">
-                See the builds<span className="arr" aria-hidden="true" />
-              </Link>
-            </Reveal>
-            <Reveal now delay={480}>
-              <p className="dr-hero-note">
-                The editor itself needs a computer. On a phone a build opens as its parts, wiring and code.
-              </p>
-            </Reveal>
-          </div>
-        )}
-
-        {/*
-          * The product itself, above the fold, loading as the page
-          * does — on a screen wide enough to be worth 26.2 MB. See
-          * WIDE above, and the note in `Floor`.
-          */}
-        {wide && (
-          <div id="floor">
-            <Reveal now delay={520} className="dr-w">
-              <Floor />
-              <p className="dr-floor-note">Drag to orbit, click a part.</p>
-            </Reveal>
-          </div>
-        )}
+        <div className="dr-w dr-hero-dc">
+          <Reveal now delay={380}>
+            <HeroFilm dark={dark} />
+          </Reveal>
+        </div>
       </header>
 
-      {/* ---- how you get a build: you ask for it ---- */}
-      <section className="dr-sec dr-sec-agent" id="agent">
+      {/* ---- machines to start from ---- */}
+      <section className="dr-sec" id="built">
         <div className="dr-w">
-          <Reveal>
-            <h2>Describe it. Drafter builds it.</h2>
-            <p className="dr-agent-intro">
-              An agent in the editor that places parts, runs wires and checks its own work, in the build you
-              have open.
-            </p>
-            <AgentShow />
+          <Reveal className="dr-sec-head">
+            <h2>Machines</h2>
+          </Reveal>
+          <Reveal delay={60}>
+            <Gallery />
           </Reveal>
         </div>
       </section>
@@ -258,17 +253,15 @@ export function Landing() {
         </div>
       </section>
 
-      {/* ---- twelve frames out of the viewport ---- */}
-      <section className="dr-sec dr-sec-floor" id="built">
-        <div className="dr-w">
-          <Reveal className="dr-sec-head">
-            <h2>Viewport</h2>
-          </Reveal>
-          <Reveal delay={60}>
-            <Gallery />
-          </Reveal>
-        </div>
-      </section>
+      {/* ---- a house, live ---- Only on wide screens: it is 26.2 MB of mesh. */}
+      {wide && (
+        <section className="dr-sec" id="floor" aria-label="Live 3D floor plan">
+          <div className="dr-w">
+            <Floor />
+            <p className="dr-floor-note">Drag to orbit, click a part.</p>
+          </div>
+        </section>
+      )}
 
       {/* ---- the close ---- */}
       <section className="dr-end">
@@ -292,7 +285,7 @@ export function Landing() {
       <footer className="dr-foot">
         <div className="dr-w dr-foot-grid">
           <div>
-            <Wordmark size={20} />
+            <Wordmark size={20} onDark={dark} />
           </div>
 
           <nav className="dr-foot-col">
@@ -304,10 +297,10 @@ export function Landing() {
 
           <nav className="dr-foot-col">
             <h3>On this page</h3>
-            {wide && <a href="#floor">The live floor</a>}
+            <a href="#built">Machines</a>
             <a href="#screens">{wide ? 'Workspaces' : 'Library'}</a>
             <a href="#steps">Steps</a>
-            <a href="#built">Viewport</a>
+            {wide && <a href="#floor">The live floor</a>}
           </nav>
 
           <nav className="dr-foot-col">

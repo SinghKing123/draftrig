@@ -3,6 +3,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BRAND, pageTitle } from '@/brand'
 import { Wordmark, LogoMark } from '@/ui/Logo'
+import { SITE_THEME_KEY } from '@/state/siteTheme'
 import {
   IconBox, IconChevron, IconCopy, IconDesktop, IconGrid, IconList, IconMoon, IconPanel, IconPencil,
   IconPlus, IconSearch, IconSpark, IconSun, IconTrash, IconX,
@@ -45,7 +46,8 @@ const Palette = lazy(() => import('./dash/Palette'))
 
 /** Light, dark, or whatever the machine is set to. */
 type Theme = 'light' | 'dark' | 'system'
-const THEME_KEY = 'draftrig.dash.theme.v1'
+/* Shared with the front page, so a choice made on either holds on both. */
+const THEME_KEY = SITE_THEME_KEY
 const RAIL_KEY = 'draftrig.dash.rail.v1'
 const THEMES: { id: Theme; label: string; icon: typeof IconBox }[] = [
   { id: 'light', label: 'Light', icon: IconSun },

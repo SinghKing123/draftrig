@@ -19,8 +19,8 @@ import { REDUCED, useMedia } from '@/ui/motion'
  * seconds needs a way to stop it.
  *
  * Each frame is a different build, picked for its stage, because no single
- * starter is a good picture of all four: the room has nothing to code and
- * the thrust rig has nothing to lay out. A card names its stage and the
+ * starter is a good picture of all four: the simulator has nothing to code
+ * and the thrust rig has little to lay out. A card names its stage and the
  * build, and carries nothing else: the line of specification that used
  * to sit under the name was 12px of grey monospace, which at arm's
  * length is a smudge and not a number.
@@ -41,15 +41,15 @@ const STEPS: Step[] = [
   {
     stage: 'Layout',
     src: '/shots/steps/layout.jpg',
-    name: 'Room setup',
-    alt: 'The Draftrig editor in Build mode: a room with a sit-stand desk, two monitors and a wall-mounted TV',
+    name: 'Motion simulator',
+    alt: 'The Draftrig editor in Build mode: a racing cockpit on six servo legs, with one leg selected',
     focus: '62% 50%',
   },
   {
     stage: 'Wire',
     src: '/shots/steps/wire.jpg',
-    name: 'Uno → 16×2 LCD',
-    alt: 'The Draftrig editor in Wire mode: jumpers from an Arduino Uno to a character LCD',
+    name: 'CNC router',
+    alt: 'The Draftrig editor in Wire mode: a gantry router and the panel of drives that runs it',
     focus: '62% 50%',
   },
   {
