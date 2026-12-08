@@ -40,6 +40,8 @@ beforeAll(async () => {
   await db.exec(schema)
   /* Supabase gives its roles the tables and leaves row level security to decide. */
   await db.exec('grant usage on schema public to anon, authenticated, service_role; grant all on all tables in schema public to anon, authenticated, service_role;')
+  /* Fixed numbers, so the plan prices can change without touching these tests. */
+  await db.exec(`update drafter_plans set credits = 40, period = 'day' where plan = 'free'; update drafter_plans set credits = 3000 where plan = 'pro';`)
 }, 120_000)
 
 describe('what a browser can do', () => {
@@ -190,6 +192,11 @@ describe('plans', () => {
   it('goes back to Free three days after the paid period ends', async () => {
     await db.query(`insert into subscriptions (owner, plan, status, current_period_end) values ('auth0|ned', 'pro', 'active', now() - interval '4 days')`)
     expect(await account('auth0|ned')).toMatchObject({ plan: 'free', limit: 40 })
+  })
+
+  it('gives an admin row with no end date the admin allowance', async () => {
+    await db.query(`insert into subscriptions (owner, plan, status, current_period_end) values ('auth0|oz', 'admin', 'active', null)`)
+    expect(await account('auth0|oz')).toMatchObject({ plan: 'admin', limit: 999999, period: 'month' })
   })
 })
 

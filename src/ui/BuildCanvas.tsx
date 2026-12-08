@@ -38,7 +38,8 @@ const TABS: { id: BenchTab; label: string }[] = [
 ]
 
 interface Bill {
-  lines: { name: string; qty: number; each: number; line: number }[]
+  /** `made` is set for a part Drafter made, whose figures are from memory. */
+  lines: { name: string; qty: number; each: number; line: number; made?: string }[]
   total: number
 }
 
@@ -589,7 +590,7 @@ export function BuildCanvas({ onClose, onEdit }: { onClose: () => void; onEdit: 
                 <tbody>
                   {bill.lines.map((l, i) => (
                     <tr key={i}>
-                      <td>{l.name}</td><td>{l.qty}</td><td>${l.each.toFixed(2)}</td><td>${l.line.toFixed(2)}</td>
+                      <td>{l.name}{l.made ? <span className="tc-made-tag tc-made-inline" title={l.made}>from memory</span> : null}</td><td>{l.qty}</td><td>${l.each.toFixed(2)}</td><td>${l.line.toFixed(2)}</td>
                       <td className="wb-bar"><i style={{ width: `${l.line ? Math.max(2, (l.line / priciest) * 100) : 0}%` }} /></td>
                     </tr>
                   ))}

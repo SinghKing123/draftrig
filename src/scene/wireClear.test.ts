@@ -4,7 +4,8 @@ import { avoidable, wireCurve, type Obstacle, type WireEnd } from './wirePath'
 import { PortIndex } from './portIndex'
 import { listInstances } from '@/state/doc'
 import { STARTERS } from '@/io/starters'
-import { benchClock, cncRouter, controlPanel, rover } from '@/io/builds'
+import { benchClock, controlPanel, rover } from '@/io/builds'
+import { router } from '@/io/router'
 import { buildPart, instanceMatrix } from '@/parts/kernel/build'
 import { getPart } from '@/parts/kernel/registry'
 import type { Doc } from '@/state/doc'
@@ -27,7 +28,7 @@ import '@/parts'
 const DOCS: { name: string; doc: Doc }[] = [
   ...STARTERS.map((s) => ({ name: s.id, doc: s.build() })),
   { name: 'bench-clock', doc: benchClock() },
-  { name: 'cnc-router', doc: cncRouter() },
+  { name: 'cnc-router', doc: router() },
   { name: 'control-panel', doc: controlPanel() },
   { name: 'rover', doc: rover() },
 ]

@@ -1,7 +1,7 @@
 import type { DeviceModel, ElectricalSpec, Material, Params, PartDef, Port, Solid, Vec3 } from '../kernel/types'
 import { registerParts } from '../kernel/registry'
 import { bool, num, str } from './_helpers'
-import { WALL, connectorPorts } from './_mains'
+import { WALL, connectorPorts, lines } from './_mains'
 
 /**
  * The things on a desk and in a room, and the mains that feeds them.
@@ -372,11 +372,15 @@ const extensionLead: PartDef = {
       const metres = num(p, 'length', 2000) / 1000
       out.push({ type: 'resistor', a: 'l', b: '#bus-l', r: Math.max(0.005, metres * 0.014) })
       out.push({ type: 'resistor', a: 'n', b: '#bus-n', r: Math.max(0.005, metres * 0.014) })
-      out.push({ type: 'short', a: 'e', b: '#bus-e' })
+      /* Only where the plug has an earth pin: a two-pin region has no earth
+         terminal to tie, and a short to one that is not there is a node
+         hanging off nothing. */
+      const earthed = lines(regionStandard(p)).includes('e')
+      if (earthed) out.push({ type: 'short', a: 'e', b: '#bus-e' })
       for (let i = 1; i <= n; i++) {
         out.push({ type: 'short', a: '#bus-l', b: `${i}l` })
         out.push({ type: 'short', a: '#bus-n', b: `${i}n` })
-        out.push({ type: 'short', a: '#bus-e', b: `${i}e` })
+        if (earthed) out.push({ type: 'short', a: '#bus-e', b: `${i}e` })
       }
       return out
     },

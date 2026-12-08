@@ -145,10 +145,7 @@ function usePartRows(): { rows: BomRow[]; mass: number; cost: number } {
       const key = bomSignature(inst.defId, inst.params)
       const built = buildPart(def, inst.params)
 
-      // Length-priced stock (extrusion, lumber) is quoted per millimetre.
-      const lengthish = typeof inst.params.length === 'number' ? (inst.params.length as number) : 1
-      const perUnit = unitPrice(def, inst.params)
-      const linePrice = def.category === 'structural' ? perUnit * lengthish : perUnit
+      const linePrice = unitPrice(def, inst.params)
 
       const existing = map.get(key)
       if (existing) existing.qty++
@@ -162,7 +159,7 @@ function usePartRows(): { rows: BomRow[]; mass: number; cost: number } {
               : STRUCTURAL.includes(def.category)
                 ? 'structure'
                 : 'electronics',
-          name: def.name,
+          name: def.nameOf?.(inst.params) ?? def.name,
           mpn: def.doc?.mpn,
           detail: detail ? `${detail.label}: ${detail.value}` : def.blurb,
           qty: 1,
@@ -202,6 +199,8 @@ function separate(rows: BomRow[]): BomRow[] {
     const def = list[0].defId ? getPart(list[0].defId) : undefined
     if (!def) continue
     for (const spec of def.params) {
+      /* A field the inspector never shows, such as a made part's spec, is no way to tell two lines apart. */
+      if (spec.showIf && !spec.showIf(list[0].params ?? {})) continue
       const seen = new Set(list.map((r) => String(r.params?.[spec.key])))
       if (seen.size < 2) continue
       for (const r of list) {

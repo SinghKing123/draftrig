@@ -18,6 +18,7 @@ import type { Account, ChatMessage, DrafterHealth, DrafterReply, ToolCall, ToolS
 import { authHeaders } from './account'
 import { DRAFTER_ROUTE, isError } from './protocol'
 import { runTool, specsFor, systemPrompt } from './tools'
+import type { Card } from './entries'
 import { compact } from './compact'
 
 /**
@@ -36,6 +37,8 @@ export interface TurnHooks {
   onSay: (text: string) => void
   /** A tool ran. `line` is already written for the transcript. */
   onDid: (line: string, ok: boolean) => void
+  /** A tool has something to show in the conversation, such as a part it made. */
+  onCard?: (card: Card) => void
   /** The turn stopped for a reason that is not the model's answer. */
   onError: (text: string, code?: string) => void
   /** Tokens, when the service reported them. */
@@ -158,6 +161,7 @@ export async function runTurn(
     for (const call of calls) {
       const outcome = await runTool(call.function.name, call.function.arguments)
       hooks.onDid(outcome.line, outcome.ok)
+      if (outcome.card) hooks.onCard?.(outcome.card)
       added.push({
         role: 'tool',
         tool_call_id: call.id,

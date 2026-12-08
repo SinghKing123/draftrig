@@ -102,9 +102,9 @@ export function studioDesk(): Doc {
   const mic = b.add('mic-condenser', [820, DH + 620, 370], { link: 'xlr', pattern: 'cardioid', shock: true }, [18, 0, 0], 'Microphone')
 
   /* --- Light. One key at 45 degrees, one strip behind the desk. */
-  const key = b.add('light-key-panel', [700, DH, REAR + 40], { size: '250', kelvin: 5600, brightness: 60, mount: 'pole' }, [0, -38, 0], 'Key light')
+  const key = b.add('light-key-panel', [765, DH, REAR + 40], { size: '250', kelvin: 5600, brightness: 60, mount: 'pole' }, [0, -38, 0], 'Key light')
   const strip = b.add('strip-cob-24v', [0, DH - 20, REAR - 10], { length: 1700, wpm: 14, kelvin: 4000, feed: 'both' }, [0, 0, 0], 'Bias strip')
-  const driver = b.add('driver-led', [-500, 20, REAR + 120], { vout: '24', rating: '60', loadW: 24 }, [0, 0, 0], 'LED driver')
+  const driver = b.add('driver-led', [240, 20, REAR + 120], { vout: '24', rating: '60', loadW: 24 }, [0, 0, 0], 'LED driver')
 
   /* --- The machine, and the one cable to it. */
   const dock = b.add('dock-usbc', [430, DH, REAR + 120], { brick: '180', host: '96', displays: 2, usb: 4, draw: 16 }, [0, 0, 0], 'Dock')
@@ -204,14 +204,14 @@ export function studioDesk(): Doc {
      its outputs. */
   b.wireVia([mic, 'hot'], [iface, 'in1'], [[820, DH + 300, 200]], '#C8C2B4', 0.205)
   b.wireVia([mic, 'shield'], [iface, 'gnd'], [[830, DH + 300, 200]], BLACK, 0.205)
-  b.wireVia([iface, 'outl'], [monitors[0], 'xlr'], [[at(iface)[0], DH - 40, CLIMB], [-SPACING / 2, DH + 60, CLIMB]], '#C8C2B4', 0.205)
-  b.wireVia([iface, 'outr'], [monitors[1], 'xlr'], [[at(iface)[0], DH - 50, CLIMB], [SPACING / 2, DH + 60, CLIMB]], '#C8C2B4', 0.205)
+  b.wireVia([iface, 'outl'], [monitors[0], 'xlr'], [[345, DH + 70, 40], [345, DH + 70, CLIMB], [-SPACING / 2, DH + 60, CLIMB]], '#C8C2B4', 0.205)
+  b.wireVia([iface, 'outr'], [monitors[1], 'xlr'], [[345, DH + 70, 40], [345, DH + 70, CLIMB], [SPACING / 2, DH + 60, CLIMB]], '#C8C2B4', 0.205)
 
   /* --- Picture. Length is the only thing these carry and the only reason
      they are drawn: the run from the dock to a screen on an arm is longer
      than the lead in the box. */
-  b.wireVia([dock, 'dp1'], [mon, 'hdmi'], [[at(dock)[0], DH - 40, CLIMB], [-120, DH + 200, CLIMB]], '#2E3136', 0.5)
-  b.wireVia([dock, 'dp2'], [pen, 'hdmi'], [[at(dock)[0] - 40, DH - 50, CLIMB], [-120, DH + 20, CLIMB]], '#2E3136', 0.5)
+  b.wireVia([dock, 'dp1'], [mon, 'hdmi'], [[at(dock)[0], DH + 60, CLIMB], [-120, DH + 200, CLIMB]], '#2E3136', 0.5)
+  b.wireVia([dock, 'dp2'], [pen, 'hdmi'], [[at(dock)[0] - 40, DH + 50, CLIMB], [-120, DH + 20, CLIMB]], '#2E3136', 0.5)
   b.wire([dock, 'p2vbus'], [pen, 'usb'], '#2E3136', 0.5)
 
   return b.doc

@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import type { Doc } from '@/state/doc'
 import { emptyDoc } from '@/state/doc'
 import type { Instance, Params, Vec3 } from '@/parts/kernel/types'
@@ -111,83 +112,6 @@ export const WHITE = '#D8DEE9'
 
 
 /* ================================================================== */
-/* CNC router                                                          */
-/* ================================================================== */
-
-/** A three-axis router: fixed bed, moving gantry, screw on Z. */
-export function cncRouter(): Doc {
-  const b = new Builder('CNC router')
-  const W = 520
-  const D = 460
-  const H = 420
-
-  // Base rectangle and four posts.
-  b.beamX(0, 0, -D / 2 + 10, W)
-  b.beamX(0, 0, D / 2 - 10, W)
-  b.beamZ(-W / 2 + 10, 0, 0, D - 40)
-  b.beamZ(W / 2 - 10, 0, 0, D - 40)
-  for (const sx of [-1, 1] as const) {
-    for (const sz of [-1, 1] as const) b.post(sx * (W / 2 - 10) - 10, 20, sz * (D / 2 - 10), H)
-  }
-  // Top rails, so it is a box rather than a table.
-  b.beamX(0, H + 20, -D / 2 + 10, W)
-  b.beamX(0, H + 20, D / 2 - 10, W)
-
-  // Bed.
-  b.add('panel-sheet', [0, 40, 0], { material: 'mdf', width: W - 60, depth: D - 60, thickness: 18 }, [0, 0, 0], 'Spoilboard')
-
-  /* --- Y axis: a rail on each long base rail, carrying the gantry. */
-  for (const sx of [-1, 1] as const) {
-    b.add('rail-linear', [sx * (W / 2 - 10), 20, 0], { size: 'MGN12', length: 400, carriage: 58 }, [0, 90, 0], 'Y rail')
-  }
-  b.add('motor-stepper', [-W / 2 - 20, 22, D / 2 - 40], { model: '17-48', shaftLen: 22 }, [0, 90, 0], 'Y motor')
-  b.add('leadscrew-t8', [-W / 2 + 10, 44, 20], { length: 380, lead: '8', nut: true, nutAt: 58 }, [0, 90, 0], 'Y screw')
-
-  /* --- Gantry: two uprights and a beam, with the X rail on its face. */
-  const gz = 40
-  for (const sx of [-1, 1] as const) b.post(sx * (W / 2 - 10) - 10, 32, gz, 260)
-  b.beamX(0, 292, gz, W - 40)
-  b.add('rail-linear', [0, 312, gz - 22], { size: 'MGN12', length: 420, carriage: 62 }, [0, 0, 0], 'X rail')
-  b.add('motor-stepper', [W / 2 - 40, 302, gz - 60], { model: '17-48', shaftLen: 22 }, [0, 0, 0], 'X motor')
-  b.add('belt-gt2', [0, 286, gz - 40], { length: 420, width: 6, form: 'open' }, [0, 0, 0], 'X belt')
-  b.add('pulley-gt2', [W / 2 - 80, 296, gz - 40], { teeth: 20, bore: 5 }, [0, 0, 0], 'X pulley')
-
-  /* --- Z axis on the X carriage: screw, motor and the spindle. */
-  const zx = 40
-  b.add('panel-sheet', [zx, 250, gz - 46], { material: 'alu-5052', width: 90, depth: 130, thickness: 6, corner: 6 }, [90, 0, 0], 'Z plate')
-  b.add('motor-stepper', [zx - 24, 356, gz - 70], { model: '17-40', shaftLen: 20 }, [0, 0, -90], 'Z motor')
-  b.add('shaft-coupler', [zx, 322, gz - 70], { boreA: 5, boreB: 8, style: 'flexible' }, [0, 0, 90], 'Z coupler')
-  b.add('leadscrew-t8', [zx, 170, gz - 70], { length: 180, lead: '8', nut: true, nutAt: 60 }, [0, 0, 90], 'Z screw')
-  b.add('rail-linear', [zx - 40, 160, gz - 70], { size: 'MGN9', length: 180, carriage: 60 }, [0, 0, 90], 'Z rail')
-  b.add('motor-dc', [zx, 150, gz - 110], { vnom: 24, rpm: 12000, rwind: 1.2, shaft: 6 }, [0, 0, 90], 'Spindle')
-
-  /* --- Electronics, on the right-hand side. */
-  const enc = b.add('panel-sheet', [W / 2 + 96, 0, 60], { material: 'alu-5052', width: 190, depth: 240, thickness: 3, corner: 6 }, [90, 0, 0], 'Control box')
-  const mcu = b.add('mcu-board', [W / 2 + 90, 20, -60], { program: 'off' }, [0, 0, 0], 'Controller')
-  void enc
-  const dx = b.add('stepper-driver', [W / 2 + 95, 32, 60], { heatsink: true }, [0, 0, 0], 'X driver')
-  const dy = b.add('stepper-driver', [W / 2 + 95, 32, 100], { heatsink: true }, [0, 0, 0], 'Y driver')
-  const dz = b.add('stepper-driver', [W / 2 + 95, 32, 140], { heatsink: true }, [0, 0, 0], 'Z driver')
-  const lcd = b.add('display-lcd-character', [W / 2 + 96, 150, 130], { format: '2004' }, [-90, 0, 0], 'Panel')
-  const psu = b.add('bench-supply', [W / 2 + 120, 0, -200], { voltage: 24, ilimit: 6 }, [0, 0, 0], 'Supply')
-
-  for (const [d, step, dir] of [[dx, 'd2', 'd3'], [dy, 'd4', 'd5'], [dz, 'd6', 'd7']] as const) {
-    b.wire([psu, 'p'], [d, 'vmot'], RED, 0.52)
-    b.wire([psu, 'n'], [d, 'gndm'], BLACK, 0.52)
-    b.wire([mcu, 'v5'], [d, 'vdd'], RED)
-    b.wire([mcu, 'gnd'], [d, 'gnd'], BLACK)
-    b.wire([mcu, step], [d, 'step'], BLUE)
-    b.wire([mcu, dir], [d, 'dir'], GREEN)
-  }
-  b.wire([mcu, 'v5'], [lcd, 'vdd'], RED)
-  b.wire([mcu, 'gnd2'], [lcd, 'vss'], BLACK)
-  b.wire([mcu, 'd12'], [lcd, 'rs'], YELLOW)
-  b.wire([mcu, 'd11'], [lcd, 'e'], YELLOW)
-
-  return b.doc
-}
-
-/* ================================================================== */
 /* Rover                                                               */
 /* ================================================================== */
 
@@ -196,7 +120,7 @@ export function rover(): Doc {
   const b = new Builder('Four-wheel rover')
   const W = 230
   const D = 170
-  const deckY = 47
+  const deckY = 43 // on the gearmotors: at 47 it hung 4 mm clear of them and the check called it floating
   const AXLE = 32.5 // a 65 mm wheel's radius, so the tyres sit on the ground
 
   const deck = b.add('panel-sheet', [0, deckY, 0], { material: 'acrylic-clear', width: W, depth: D, thickness: 4, corner: 12, holes: true, holeDia: 3.4, inset: 12 }, [0, 0, 0], 'Deck')
@@ -847,9 +771,11 @@ export function thrustRig(): Doc {
      beam the motor is standing on, and they clipped it; up here they are the
      short leads they are in life, and only the battery runs the height of the
      frame. */
-  const esc = b.add('esc-brushless', [70, TOP + 22, 30], { amps: '40' }, [0, 90, 0], 'ESC')
+  // Clear of the load cell: at x 70 the two overlapped by 2.6 mm.
+  const esc = b.add('esc-brushless', [84, TOP + 22, 30], { amps: '40' }, [0, 90, 0], 'ESC')
   const uno = b.add('mcu-board', [-74, 22, 48], { program: 'pwm', duty: 62 }, [0, 0, 0], 'Controller')
-  const pack = b.add('battery-holder', [92, 22, -44], { cell: '18650', count: 4 }, [0, 0, 0], 'Pack')
+  // On the back beam and behind the right-hand post, which it ran 6.1 mm into at z -44.
+  const pack = b.add('battery-holder', [92, 22, -56], { cell: '18650', count: 4 }, [0, 0, 0], 'Pack')
 
   // Three phases, and they are interchangeable: swap any two and it reverses.
   b.wire([esc, 'ma'], [motor, 'a'], '#C9CDD4', 0.6)
@@ -1232,9 +1158,10 @@ export function arcadeCabinet(): Doc {
   for (const sx of [-1, 1] as const) {
     b.add(
       'panel-sheet',
-      [sx * (W / 2 - T / 2), H / 2, 0],
+      [sx * (W / 2 - T), H / 2, 0],
       { ...PLY, width: H, depth: D, corner: 10 },
-      [0, 0, 90],
+      /* Turned so the thickness grows outward, off the base and the deck. */
+      [0, 0, -sx * 90],
       sx < 0 ? 'Left side' : 'Right side',
     )
   }
@@ -1262,17 +1189,19 @@ export function arcadeCabinet(): Doc {
   /* ---- the control panel ---- */
 
   const COMMON = '#1C1F24'
-  const stick = b.add('arcade-joystick', [-120, DECK + T, -D / 2 + 120], { ballColor: '#E8343C', gate: '8' }, [0, 0, 0], 'Joystick')
+  const stick = b.add('arcade-joystick', [120, DECK + T + 3.5, -D / 2 + 120], { ballColor: '#E8343C', gate: '8' }, [0, 0, 0], 'Joystick')
 
   /* Six buttons in the usual two rows of three, the back row stepped up and
-     over the way a hand actually sits. */
+     over the way a hand actually sits. Stick on the left as the player sees
+     it, buttons on the right: the player stands at -Z, where +X is their left. */
   const CAPS = ['#D93025', '#F2B01E', '#2E8B57', '#2F6FE0', '#8E44AD', '#E8743B']
   const buttons = CAPS.map((cap, i) => {
     const col = i % 3
     const row = Math.floor(i / 3)
     return b.add(
       'arcade-button',
-      [20 + col * 46, DECK + T, -D / 2 + 96 + row * 46 - col * 6],
+      /* The bezel sits on the deck; everything under it is through the cutout. */
+      [-(20 + col * 46), DECK + T + 3, -D / 2 + 96 + row * 46 - col * 6],
       { capColor: cap, size: '30' },
       [0, 0, 0],
       `Button ${i + 1}`,
@@ -1291,21 +1220,24 @@ export function arcadeCabinet(): Doc {
    */
   const pi = b.add('sbc-raspberry-pi', [-60, T + 10, -70], { model: 'pi5', ram: '8', cooler: true }, [0, 0, 0], 'Raspberry Pi 5')
   for (const [x, z] of [[-99, -94.5], [-41, -94.5], [-99, -45.5], [-41, -45.5]] as const) {
-    b.add('standoff-hex', [x, T, z], { thread: 'M2.5', length: 10, ends: 'mf', material: 'brass' }, [0, 0, 0], 'Standoff')
+    b.add('standoff-hex', [x, T, z], { thread: 'M2.5', length: 10, ends: 'ff', material: 'brass' }, [0, 0, 0], 'Standoff')
   }
   b.add('cable-hdmi', [40, 70, 40], { length: 500 }, [0, 0, 0], 'HDMI to the panel')
 
   /* Directly under the panel's input, with the panel far enough forward to
      leave the column clear. Set back, the pair could not reach the socket
      without going round the monitor, and round meant through the back. */
-  const psu = b.add('power-adapter', [16, T + 6, 18], { volts: '12', amps: 5, plug: 'uk' }, [0, 0, 0], '12 V supply')
+  const psu = b.add('power-adapter', [16, T, 18], { volts: '12', amps: 5, plug: 'uk' }, [0, 0, 0], '12 V supply')
   /* Short, and behind. A real 1.8 m lead is a metre and a half of flex lying
      across the bench, which is the largest thing in any picture of this. */
   b.add('cable-power-cord', [185, T + 4, D / 2 + 70], { plug: 'bs1363', length: 600 }, [0, 90, 0], 'Mains lead')
 
-  // Sound, either side of the screen.
+  /* The screen stands on a shelf between the sides, behind the stick. */
+  b.add('panel-sheet', [0, 272.5, 10], { ...PLY, width: W - T * 2, depth: 60 }, [0, 0, 0], 'Monitor shelf')
+
+  /* Sound from under the top, in front of the screen, firing down at the player. */
   for (const sx of [-1, 1] as const) {
-    b.add('speaker-cone', [sx * 150, 470, -D / 2 + 70], { diameter: 57, impedance: '4' }, [90, 0, 0], 'Speaker')
+    b.add('speaker-cone', [sx * 150, H, -D / 2 + 70], { diameter: 57, impedance: '4' }, [180, 0, 0], 'Speaker')
   }
 
   /* ---- the loom ---- */
@@ -1321,7 +1253,7 @@ export function arcadeCabinet(): Doc {
     /* The long hop across to the stick, held down. The router bows a wire
        upward by preference, and this one runs under the deck with twelve
        millimetres of headroom. */
-    if (i === 0) b.wireVia([bt, 'com'], [stick, 'com'], [[-50, 176, -72]], COMMON, 0.14)
+    if (i === 0) b.wireVia([bt, 'com'], [stick, 'com'], [[50, 176, -72]], COMMON, 0.14)
     else b.wire([bt, 'com'], [buttons[i - 1], 'com'], COMMON, 0.14)
   })
   const DIRS = [['up', 'gpio17'], ['down', 'gpio27'], ['left', 'gpio22'], ['right', 'gpio23']] as const
@@ -1330,11 +1262,30 @@ export function arcadeCabinet(): Doc {
   b.wire([stick, 'com'], [pi, 'gnd_39'], COMMON, 0.14)
 
   // The panel takes its twelve volts from the brick.
-  /* Up the inside of the right-hand side, clear of the deck and the back. */
-  b.wireVia([psu, 'p'], [mon, 'v+'], [[130, 110, 34], [130, 300, 22], [50, 334, 14]], RED, 0.33)
-  b.wireVia([psu, 'n'], [mon, 'gnd'], [[146, 110, 34], [146, 300, 22], [44, 328, 14]], BLACK, 0.33)
+  /* Up the inside of the right-hand side, behind the monitor shelf, then over it to the panel. */
+  b.wireVia([psu, 'p'], [mon, 'v+'], [[130, 110, 60], [130, 300, 60], [50, 334, 14]], RED, 0.33)
+  b.wireVia([psu, 'n'], [mon, 'gnd'], [[146, 110, 60], [146, 300, 60], [44, 328, 14]], BLACK, 0.33)
 
-  return b.doc
+  /* Drawn with the screen toward -z; the editor's front is +z, which is the
+     way the camera first looks, so turn it to face whoever opens it. */
+  return turnRound(b.doc)
+}
+
+/** The whole build turned half round about the vertical, wires and all. */
+function turnRound(doc: Doc): Doc {
+  const DEG = Math.PI / 180
+  const half = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
+  const r6 = (v: number) => Math.round(v * 1e6) / 1e6 + 0
+  for (const inst of Object.values(doc.instances)) {
+    inst.pos = [r6(-inst.pos[0]), inst.pos[1], r6(-inst.pos[2])]
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(inst.rot[0] * DEG, inst.rot[1] * DEG, inst.rot[2] * DEG, 'XYZ'))
+    const e = new THREE.Euler().setFromQuaternion(half.clone().multiply(q), 'XYZ')
+    inst.rot = [r6(e.x / DEG), r6(e.y / DEG), r6(e.z / DEG)]
+  }
+  for (const c of Object.values(doc.connections)) {
+    if (c.waypoints) c.waypoints = c.waypoints.map(([x, y, z]) => [r6(-x), y, r6(-z)] as Vec3)
+  }
+  return doc
 }
 
 /**

@@ -9,6 +9,8 @@ import { buildPart } from '@/parts/kernel/build'
 import type { Params, PartCategory, PartDef, Vec3 } from '@/parts/kernel/types'
 import { cameraAnchor } from '@/scene/anchor'
 import { useDoc } from '@/state/doc'
+import { findMine, useMyParts, type MyPart } from '@/state/myParts'
+import { MADE_ID, madeParams } from '@/parts/catalog/made'
 
 const SECTION_ORDER: LibrarySection[] = ['Space', 'AV & cinema', 'Workstation', 'Build', 'Lab', 'Electronics']
 
@@ -135,6 +137,23 @@ function placementFor(def: PartDef, params: Params): Vec3 {
  * list means scrolling it. Name and blurb on one line keeps the whole of a
  * category visible, and the blurb is still there to read.
  */
+/** A part you kept from a chat: placed like any other, and said to be yours. */
+function KeptRow({ part, onPlace }: { part: MyPart; onPlace: (part: MyPart) => void }) {
+  const def = getPart(MADE_ID)
+  return (
+    <div className="part-item part-kept">
+      <button className="part-kept-place" onClick={() => onPlace(part)} title={`${part.spec.name} — ${part.spec.what ?? 'kept from a chat'}${part.spec.by === 'you' ? '' : ' · figures from memory'}`}>
+        <span className="swatch">{def ? <PartIcon def={def} size={15} /> : null}</span>
+        <span className="pi-name">{part.spec.name}</span>
+        <span className="pi-blurb">{part.spec.by === 'you' ? part.spec.what ?? 'Yours' : 'Made by Drafter · figures from memory'}</span>
+      </button>
+      <button className="part-kept-drop" title="Remove from your parts" aria-label={`Remove ${part.spec.name} from your parts`} onClick={() => useMyParts.getState().remove(part.key)}>
+        <IconX size={11} />
+      </button>
+    </div>
+  )
+}
+
 function PartRow({ def, onPlace }: { def: PartDef; onPlace: (def: PartDef) => void }) {
   return (
     <button
@@ -163,6 +182,8 @@ export function Library() {
 
   const searching = query.trim().length > 0
   const results = useMemo(() => (searching ? searchParts(query) : allParts()), [query, searching])
+  const keptAll = useMyParts((s) => s.parts)
+  const kept = useMemo(() => (searching ? findMine(query) : keptAll), [searching, query, keptAll])
 
   const grouped = useMemo(() => {
     const map = new Map<PartCategory, PartDef[]>()
@@ -214,6 +235,19 @@ export function Library() {
     [addPart, query, setMode],
   )
 
+  const placeKept = useCallback(
+    (part: MyPart) => {
+      const def = getPart(MADE_ID)
+      if (!def) return
+      const params = madeParams(part.spec)
+      const at = placementFor(def, { ...defaultParams(def), ...params })
+      const id = addPart(MADE_ID, at, params)
+      if (id) useDoc.getState().renameInstance(id, part.spec.name.slice(0, 40))
+      if (useDoc.getState().mode === 'sim') setMode('build')
+    },
+    [addPart, setMode],
+  )
+
   /* Section totals, so the header says how much is behind it. */
   const sectionCounts = useMemo(() => {
     const counts = new Map<LibrarySection, number>()
@@ -262,6 +296,18 @@ export function Library() {
       </div>
 
       <div className="panel-body scroll-y">
+        {kept.length > 0 && (
+          <div>
+            <div className="lib-section">
+              <span>Your parts</span>
+              <span className="lib-count">{kept.length}</span>
+            </div>
+            {kept.map((part) => (
+              <KeptRow key={part.key} part={part} onPlace={placeKept} />
+            ))}
+          </div>
+        )}
+
         {searching && results.length > 0 && (
           // While searching, show one ranked list. Grouping by category would
           // bury the best match under whichever section happens to sort first.
@@ -276,7 +322,7 @@ export function Library() {
           </div>
         )}
 
-        {results.length === 0 && (
+        {results.length === 0 && kept.length === 0 && (
           <div className="lib-empty">
             No match for “{query}”
             <br />

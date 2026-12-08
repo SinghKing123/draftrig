@@ -92,12 +92,23 @@ export function Composer({
     el.style.height = `${Math.min(el.scrollHeight, 220)}px`
   }, [draft, grow])
 
+  /* Sent while Drafter is still working: held, and sent the moment it is done. */
+  const [queued, setQueued] = useState(false)
   const submit = (): void => {
-    if (busy) return
+    if (!draft.trim() && !staged.length) return
+    if (busy) {
+      setQueued(true)
+      return
+    }
+    setQueued(false)
     const text = draft
     setDraft('')
     void send(text)
   }
+  useEffect(() => {
+    if (!busy && queued) submit()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, queued])
 
   return (
     <>
@@ -150,7 +161,10 @@ export function Composer({
           placeholder={placeholder}
           rows={2}
           spellCheck={false}
-          disabled={busy}
+          /* The next request can be written while this one is worked on;
+             only sending waits. Enter does nothing until Drafter is done,
+             and what was typed stays. */
+          aria-busy={busy}
           autoFocus={autoFocus}
         />
         <div className="dft-actions">
@@ -160,17 +174,16 @@ export function Composer({
             onClick={() => files.current?.click()}
             title="Attach a netlist, a bill of materials, a sketch or a photograph"
             aria-label="Attach a file"
-            disabled={busy}
           >
             <IconClip size={13} />
           </button>
           {tools}
-          <span className="dft-hint">⏎ send</span>
+          <span className="dft-hint">{queued ? 'Sends when Drafter is done' : busy ? '⏎ sends after this' : '⏎ send'}</span>
           <button
             className="btn primary icon"
             type="submit"
-            disabled={busy || (!draft.trim() && !staged.length)}
-            aria-label="Send"
+            disabled={queued || (!draft.trim() && !staged.length)}
+            aria-label={busy ? 'Send when Drafter is done' : 'Send'}
           >
             <IconSend size={13} />
           </button>

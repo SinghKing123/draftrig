@@ -33,9 +33,6 @@ import '@/styles/sheet.css'
  * way into the full editor for anybody who wants it anyway.
  */
 
-/** Starters whose catalogue photograph is filed under a different name. */
-const PRESET_FILE: Record<string, string> = { 'cnc-router': 'cnc' }
-
 type Loaded =
   | { kind: 'loading' }
   | { kind: 'missing' }
@@ -138,8 +135,7 @@ function partLines(doc: Doc, ports: Map<string, Map<string, PortInfo>>): { lines
     const def = inst && getPart(inst.defId)
     if (!inst || !def) continue
     const sig = inst.defId + '|' + Object.keys(inst.params).sort().map((k) => `${k}=${String(inst.params[k])}`).join(',')
-    const length = typeof inst.params.length === 'number' ? (inst.params.length as number) : 1
-    const each = unitPrice(def, inst.params) * (def.category === 'structural' ? length : 1)
+    const each = unitPrice(def, inst.params)
     total += each
 
     const hit = map.get(sig)
@@ -157,7 +153,7 @@ function partLines(doc: Doc, ports: Map<string, Map<string, PortInfo>>): { lines
     map.set(sig, {
       key: sig,
       group: def.category === 'wire' ? 'wire' : STRUCTURAL.includes(def.category) ? 'structure' : 'electronics',
-      name: def.name,
+      name: def.nameOf?.(inst.params) ?? def.name,
       detail,
       mpn: def.doc?.mpn,
       qty: 1,
@@ -347,7 +343,7 @@ export default function BuildSheet() {
         const s = STARTERS.find((x) => x.id === start)
         setState(
           s
-            ? { kind: 'ready', doc: s.build(), name: s.title, picture: `/presets/${PRESET_FILE[s.id] ?? s.id}.jpg`, blurb: s.blurb }
+            ? { kind: 'ready', doc: s.build(), name: s.title, picture: `/thumbs/${s.id}.jpg`, blurb: s.blurb }
             : { kind: 'missing' },
         )
       } else if (part) {

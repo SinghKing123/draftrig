@@ -41,7 +41,7 @@ export const BRAND = {
   tagline: 'Build anything. Buy nothing.',
 
   description:
-    'Electronics and framing in one 3D scene. Wire it up and switch it on before you order anything.',
+    'Design machines in 3D with real parts. Wire them up and switch them on before you order anything.',
 
   short: 'Build it in 3D before you order the parts.',
 

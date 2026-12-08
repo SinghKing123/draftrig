@@ -226,6 +226,182 @@ function printGrams(p: Record<string, unknown>): number {
   return (mm3 / 1000) * rho
 }
 
+/* ------------------------------------------------------------------ */
+/* Openings: holes cut through a wall or the floor                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The holes people cut in a printed shell, by what goes through them. Sizes
+ * are the hole, with print clearance, in mm: w × h, or d for a round one.
+ */
+export const OPENINGS: Record<string, { w?: number; h?: number; d?: number; label: string }> = {
+  'usb-c': { w: 9.6, h: 3.8, label: 'USB-C' },
+  'micro-usb': { w: 8.6, h: 3.6, label: 'Micro-USB' },
+  'usb-a': { w: 13.5, h: 6.4, label: 'USB-A' },
+  hdmi: { w: 15.6, h: 6.6, label: 'HDMI' },
+  ethernet: { w: 16.6, h: 14, label: 'Ethernet' },
+  'dc-jack': { d: 8, label: 'DC jack' },
+  'sd-card': { w: 12.6, h: 2.6, label: 'microSD slot' },
+  button: { d: 12.5, label: '12 mm push button' },
+  'button-16': { d: 16.2, label: '16 mm push button' },
+  'panel-22': { d: 22.5, label: '22 mm panel button or e-stop' },
+  toggle: { d: 6.5, label: 'toggle switch' },
+  'slide-switch': { w: 9, h: 4, label: 'slide switch' },
+  led: { d: 5.2, label: '5 mm LED' },
+  'led-3': { d: 3.2, label: '3 mm LED' },
+  gland: { d: 12.5, label: 'M12 / PG7 cable gland' },
+  'gland-m16': { d: 16.2, label: 'M16 cable gland' },
+  'gland-m20': { d: 20.3, label: 'M20 cable gland' },
+  cable: { d: 6, label: 'cable' },
+  vent: { w: 30, h: 3, label: 'vent slot' },
+  m3: { d: 3.4, label: 'M3 screw' },
+  m4: { d: 4.5, label: 'M4 screw' },
+  'fan-40': { d: 38, label: '40 mm fan' },
+}
+
+export type CutFace = 'front' | 'back' | 'left' | 'right' | 'floor'
+export const CUT_FACES: CutFace[] = ['front', 'back', 'left', 'right', 'floor']
+
+/** One opening. `at` is [across, up] on the face, seen from outside; on the floor, [x, z]. */
+export interface Cut {
+  face: CutFace
+  for?: string
+  w?: number
+  h?: number
+  d?: number
+  at: Vec2
+}
+
+const cutCache = new Map<string, Cut[]>()
+
+/** The openings a shell carries, read from its `cuts` parameter. */
+export function cutsOf(p: Record<string, unknown>): Cut[] {
+  const raw = typeof p.cuts === 'string' ? p.cuts : ''
+  if (!raw) return []
+  const hit = cutCache.get(raw)
+  if (hit) return hit
+  let out: Cut[] = []
+  try {
+    const list = JSON.parse(raw) as unknown
+    if (Array.isArray(list)) {
+      out = list.filter((c): c is Cut =>
+        !!c && typeof c === 'object' && CUT_FACES.includes((c as Cut).face) && Array.isArray((c as Cut).at) && (c as Cut).at.length === 2,
+      )
+    }
+  } catch {
+    out = []
+  }
+  if (cutCache.size > 200) cutCache.clear()
+  cutCache.set(raw, out)
+  return out
+}
+
+/** Width and height of an opening, round ones as their diameter. */
+export function cutSize(c: Cut): { w: number; h: number; round: boolean } {
+  const pre = c.for ? OPENINGS[c.for] : undefined
+  const d = c.d ?? pre?.d
+  if (d && !c.w && !c.h) return { w: d, h: d, round: true }
+  return { w: c.w ?? pre?.w ?? 10, h: c.h ?? pre?.h ?? 10, round: false }
+}
+
+/**
+ * Where on a face an opening may go: across from the face's middle, up
+ * from the underside (on the floor, x and z). Kept clear of the corners.
+ */
+export function cutRoom(p: Record<string, unknown>, face: CutFace): { across: Vec2; up: Vec2 } {
+  const q = p as never
+  const w = num(q, 'width', 100)
+  const d = num(q, 'depth', 70)
+  const h = num(q, 'height', 30)
+  const t = num(q, 'wall', 2)
+  const r = Math.min(num(q, 'corner', 10), w / 2 - 1, d / 2 - 1)
+  if (face === 'floor') return { across: [-(w / 2 - t - 1), w / 2 - t - 1], up: [-(d / 2 - t - 1), d / 2 - t - 1] }
+  const half = (face === 'front' || face === 'back' ? w : d) / 2 - Math.max(r, t) - 0.8
+  return { across: [-half, half], up: [t + 0.6, h - 0.6] }
+}
+
+/** Whether an opening fits where it was put; the reason when it does not. */
+export function cutFits(p: Record<string, unknown>, c: Cut): string | null {
+  const { w, h } = cutSize(c)
+  const room = cutRoom(p, c.face)
+  const [u, v] = c.at
+  if (u - w / 2 < room.across[0] || u + w / 2 > room.across[1]) {
+    return `a ${w.toFixed(1)} mm wide opening at ${u} mm does not fit across the ${c.face}: it has ${room.across[0].toFixed(1)} to ${room.across[1].toFixed(1)} mm`
+  }
+  if (v - h / 2 < room.up[0] || v + h / 2 > room.up[1]) {
+    return c.face === 'floor'
+      ? `a ${h.toFixed(1)} mm opening at z ${v} mm does not fit on the floor: it has ${room.up[0].toFixed(1)} to ${room.up[1].toFixed(1)} mm`
+      : `a ${h.toFixed(1)} mm tall opening at ${v} mm up does not fit on the ${c.face}: the wall runs from ${room.up[0].toFixed(1)} to ${room.up[1].toFixed(1)} mm`
+  }
+  return null
+}
+
+/** The hole as a polygon in a profile's own coordinates. */
+function cutHole(c: Cut, x: number, y: number): Vec2[] {
+  const { w, h, round } = cutSize(c)
+  return round ? circle(w / 2, x, y, 20) : roundRect(w, h, Math.min(w, h) * 0.2, x, y, 3)
+}
+
+/**
+ * The walls as four flat panels and four corner pieces, so a panel can carry
+ * holes. Used only when a side opening is asked for; otherwise the walls stay
+ * one ring, exactly as before.
+ */
+function cutWalls(p: Record<string, unknown>, cuts: Cut[], mat: Solid['mat']): Solid[] {
+  const q = p as never
+  const w = num(q, 'width', 100)
+  const d = num(q, 'depth', 70)
+  const h = num(q, 'height', 30)
+  const t = num(q, 'wall', 2)
+  const r = Math.min(num(q, 'corner', 10), w / 2 - 1, d / 2 - 1)
+  const out: Solid[] = []
+  const on = (f: CutFace) => cuts.filter((c) => c.face === f && !cutFits(p, c))
+  const ym = t + (h - t) / 2
+  const hw = w / 2 - r
+  const hd = d / 2 - r
+  /* Front and back: profiles in x, y; extruded along z. Seen from the back, across runs the other way. */
+  for (const [face, z, sign] of [['front', d / 2 - t / 2, 1], ['back', -(d / 2 - t / 2), -1]] as [CutFace, number, number][]) {
+    out.push({
+      kind: 'extrude', mat, depth: t, at: [0, 0, z],
+      profile: { outline: [[-hw, t], [hw, t], [hw, h], [-hw, h]], holes: on(face).map((c) => cutHole(c, sign * c.at[0], c.at[1])) },
+    })
+  }
+  /* Left and right: turned a quarter about y, so the profile's x runs along -z. */
+  for (const [face, x, sign] of [['right', w / 2 - t / 2, 1], ['left', -(w / 2 - t / 2), -1]] as [CutFace, number, number][]) {
+    out.push({
+      kind: 'extrude', mat, depth: t, at: [x, 0, 0], rot: [0, 90, 0],
+      profile: { outline: [[-hd, t], [hd, t], [hd, h], [-hd, h]], holes: on(face).map((c) => cutHole(c, sign * c.at[0], c.at[1])) },
+    })
+  }
+  /* The rounded corners, each a quarter ring standing on the floor. */
+  if (r >= 0.5) {
+    const ri = Math.max(0, r - t)
+    for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+      const cx = sx * hw
+      const cz = sz * hd
+      const a0 = sx > 0 ? (sz > 0 ? 0 : -Math.PI / 2) : sz > 0 ? Math.PI / 2 : Math.PI
+      const arc = (rad: number): Vec2[] =>
+        Array.from({ length: 7 }, (_, i) => {
+          const a = a0 + (i / 6) * (Math.PI / 2)
+          return [cx + Math.cos(a) * rad, -(cz + Math.sin(a) * rad)] as Vec2
+        })
+      const outline = ri > 0.05 ? [...arc(r), ...arc(ri).reverse()] : [...arc(r), [cx, -cz] as Vec2]
+      out.push({ kind: 'extrude', mat, depth: h - t, rot: [-90, 0, 0], at: [0, ym, 0], profile: { outline, holes: [] } })
+    }
+  }
+  return out
+}
+
+/** "USB-C on the front, 12 mm push button on the top" */
+function cutWords(cuts: Cut[]): string {
+  const say = (c: Cut) => {
+    const { w, h, round } = cutSize(c)
+    const what = c.for && OPENINGS[c.for] ? OPENINGS[c.for].label : round ? `${w.toFixed(1)} mm hole` : `${w.toFixed(1)} × ${h.toFixed(1)} mm slot`
+    return `${what} on the ${c.face}`
+  }
+  return cuts.slice(0, 4).map(say).join(', ') + (cuts.length > 4 ? `, ${cuts.length - 4} more` : '')
+}
+
 const printed: PartDef = {
   id: 'printed-enclosure',
   name: 'Printed enclosure',
@@ -247,6 +423,7 @@ const printed: PartDef = {
     { key: 'grille', label: 'Speaker grille', type: 'number', unit: 'mm', default: 0, min: 0, max: 120, step: 1, group: 'Cut-outs', help: 'Diameter of the patch of holes in the floor. 0 for none.' },
     { key: 'grilleX', label: 'Grille offset', type: 'number', unit: 'mm', default: 0, min: -140, max: 140, step: 1, group: 'Cut-outs' },
     { key: 'magnets', label: 'Magnet pockets', type: 'number', unit: 'mm', default: 0, min: 0, max: 15, step: 1, group: 'Cut-outs', help: 'Diameter of the disc magnet each corner takes. 0 for none.' },
+    { key: 'cuts', label: 'Openings', type: 'text', default: '', group: 'Cut-outs', showIf: () => false, help: 'Holes cut through the walls or floor, set with Drafter\'s cut_opening.' },
     { key: 'material', label: 'Filament', type: 'enum', default: 'petg', group: 'Print', options: Object.entries(PRINT).map(([value, m]) => ({ value, label: m.label })) },
     { key: 'tint', label: 'Colour', type: 'color', default: '#E9EAEC', group: 'Print' },
   ],
@@ -259,17 +436,20 @@ const printed: PartDef = {
     const g = num(p, 'grille', 0)
     const mag = num(p, 'magnets', 0)
     const plate = str(p, 'piece', 'tray') === 'plate'
+    const cuts = cutsOf(p)
     const mat = { color: str(p, 'tint', '#E9EAEC'), rough: 0.62, density: (PRINT[str(p, 'material', 'petg')] ?? PRINT.petg).density }
     const inset = Math.max(r * 0.42, t) + mag / 2 + 1.5
     const corners: Vec2[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [sx * (w / 2 - inset), sz * (d / 2 - inset)] as Vec2)
     const out: Solid[] = [
       {
         kind: 'extrude', mat,
-        profile: { outline: roundRect(w, d, r, 0, 0, 6), holes: g > 0 && !plate ? grille(g, num(p, 'grilleX', 0), 0) : [] },
+        profile: { outline: roundRect(w, d, r, 0, 0, 6), holes: [...(g > 0 && !plate ? grille(g, num(p, 'grilleX', 0), 0) : []), ...cuts.filter((c) => c.face === 'floor' && !cutFits(p, c)).map((c) => cutHole(c, c.at[0], -c.at[1]))] },
         depth: t, rot: [-90, 0, 0], at: [0, t / 2, 0],
       },
     ]
-    if (!plate) {
+    if (!plate && cuts.some((c) => c.face !== 'floor')) {
+      out.push(...cutWalls(p, cuts, mat))
+    } else if (!plate) {
       out.push({
         kind: 'extrude', mat,
         profile: { outline: roundRect(w, d, r, 0, 0, 6), holes: [roundRect(w - 2 * t, d - 2 * t, Math.max(0.5, r - t), 0, 0, 6)] },
@@ -308,6 +488,7 @@ const printed: PartDef = {
       { label: 'Plastic', value: `${g.toFixed(0)} g of ${(PRINT[str(p, 'material', 'petg')] ?? PRINT.petg).label}` },
       { label: 'Print time', value: `about ${Math.max(0.2, g / 14).toFixed(1)} h at 0.2 mm layers` },
       { label: 'Prints', value: plate ? 'Flat, no supports' : 'Floor down, no supports' },
+      ...(cutsOf(p).length ? [{ label: 'Openings', value: cutWords(cutsOf(p)) }] : []),
     ]
   },
 }

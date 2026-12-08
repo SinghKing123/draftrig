@@ -13,6 +13,7 @@
  */
 
 import type { Doc } from '@/state/doc'
+import type { MadeSpec } from '@/parts/catalog/made'
 
 export interface Attachment {
   name: string
@@ -60,6 +61,10 @@ export type Card =
   /** Readings with limits, and a button that takes them. */
   | { kind: 'test'; title: string; probes: ProbeSpec[] }
   | { kind: 'table'; title: string; cols: string[]; rows: string[][]; foot?: string }
+  /** A part Drafter made for this build, with its figures and the offer to keep it. */
+  | { kind: 'made'; instanceId: string; spec: MadeSpec }
+  /** A drawing the model made itself, as SVG: a block diagram, a timing chart, a cutting plan. */
+  | { kind: 'diagram'; title: string; svg: string }
 
 export type Entry =
   /**

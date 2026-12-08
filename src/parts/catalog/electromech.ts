@@ -32,10 +32,10 @@ function quadrature(detent: number): [boolean, boolean] {
 
 const rotaryEncoder: PartDef = {
   id: 'encoder-rotary',
-  name: 'Rotary encoder',
+  name: 'Rotary encoder knob',
   category: 'electromech',
   blurb: 'Detented quadrature output, with a push switch in the shaft',
-  tags: ['encoder', 'rotary', 'quadrature', 'knob', 'ec11', 'dial', 'switch', 'menu'],
+  tags: ['rotary encoder', 'knob', 'ec11', 'quadrature', 'dial', 'menu', 'rotary', 'switch', 'encoder'],
   doc: {
     manufacturer: 'Alps',
     mpn: 'EC11',

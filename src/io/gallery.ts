@@ -46,7 +46,7 @@ export const GALLERY: Record<string, GalleryBuild> = {
   'desk-terminal': { id: 'desk-terminal', name: 'Desk terminal', note: 'A case, a character panel and a knob' },
   panel: { id: 'panel', name: 'Control panel', note: 'Everything a hand touches, on one face' },
   'plant-watering': { id: 'plant-watering', name: 'Plant watering', note: 'A soil probe, a relay and a pump' },
-  'cnc-router': { id: 'cnc-router', name: 'CNC router frame', note: 'Extrusion gantry on linear rails' },
+  'cnc-router': { id: 'cnc-router', name: 'CNC router', note: 'Ball screws, servos and a 2.2 kW spindle' },
 }
 
 /** The name, or the id if somebody adds a tile without adding a name. */

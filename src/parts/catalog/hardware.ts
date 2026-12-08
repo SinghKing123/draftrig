@@ -442,6 +442,7 @@ const angle: PartDef = {
   blurb: 'L section in aluminium or steel',
   tags: ['angle', 'l section', 'bracket', 'stock', 'aluminium', 'steel', 'framing', 'structural'],
   doc: { price: 4, description: 'Equal angle in the usual stock sizes, cut to length. The inside corner carries the fillet a real extrusion has.' },
+  price: (p) => num(p, 'length', 300) * 0.0133,
   params: [
     { key: 'leg', label: 'Leg', type: 'number', unit: 'mm', default: 25, min: 10, max: 100, step: 5, group: 'Section' },
     { key: 'thickness', label: 'Wall', type: 'number', unit: 'mm', default: 3, min: 1, max: 10, step: 0.5, group: 'Section' },
@@ -597,10 +598,10 @@ const rocker: PartDef = {
 
 const microswitch: PartDef = {
   id: 'switch-micro',
-  name: 'Limit switch',
+  name: 'Microswitch',
   category: 'electromech',
   blurb: 'Microswitch, common with NO and NC',
-  tags: ['limit', 'micro', 'switch', 'endstop', 'lever', 'ss-5gl', 'omron', 'spdt', 'homing'],
+  tags: ['microswitch', 'micro switch', 'endstop', 'micro', 'lever', 'ss-5gl', 'spdt', 'homing', 'switch', 'limit'],
   doc: {
     mpn: 'SS-5GL',
     price: 0.6,

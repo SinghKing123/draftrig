@@ -488,7 +488,7 @@ const dock: PartDef = {
   name: 'USB-C dock',
   category: 'peripheral',
   blurb: 'One cable to the laptop, and a watt budget to split',
-  tags: ['dock', 'docking station', 'usb-c', 'thunderbolt', 'hub', 'laptop dock', 'pd', 'power delivery', 'desk'],
+  tags: ['dock', 'docking station', 'usb-c', 'usb-c dock', 'hub', 'laptop dock', 'pd', 'power delivery', 'desk'],
   doc: {
     price: 230,
     description:

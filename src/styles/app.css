@@ -466,6 +466,14 @@ button.lib-count:hover { color: var(--tx-1); }
   transition: background var(--dur) var(--ease);
 }
 .part-item:hover { background: var(--bg-2); border-left-color: var(--brand); }
+/* A kept part: the row places it, the cross forgets it. */
+.part-item.part-kept { padding: 0 4px 0 0; }
+.part-kept-place { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 0 0 20px; text-align: left; }
+.part-kept-place .pi-blurb { color: var(--warn); }
+.part-kept-drop { flex: 0 0 auto; width: 22px; height: 22px; display: grid; place-items: center; color: var(--tx-3); border-radius: 3px; opacity: 0; }
+.part-kept:hover .part-kept-drop, .part-kept-drop:focus-visible { opacity: 1; }
+.part-kept-drop:hover { color: var(--tx-0); background: var(--bg-3); }
+@media (hover: none) { .part-kept-drop { opacity: 1; } }
 .part-item .swatch {
   flex: 0 0 auto;
   width: 18px; height: 18px;
@@ -956,6 +964,8 @@ kbd {
   color: var(--tx-2);
   font-size: var(--fs-xs);
 }
+/* Figures nobody has checked: a made part's size, weight and draw. */
+.tag.tag-made { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: transparent; }
 
 .resizer-v {
   flex: 0 0 auto;
@@ -2974,6 +2984,34 @@ kbd {
 .tc-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .tc-card-head h4 { margin: 0; flex: 1 1 auto; }
 .tc-run { height: 26px; padding: 0 10px; gap: 6px; font-size: var(--fs-sm, 12px); }
+
+/* ---- a part Drafter made ---- */
+
+.tc-made-tag {
+  font-size: var(--fs-xs, 11px);
+  color: var(--warn, #d9a441);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+.tc-diagram img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; background: #fff; border-radius: 6px; padding: 10px; box-sizing: border-box; }
+.tc-made-inline { margin-left: 8px; padding: 0 6px; font-size: 10px; vertical-align: 1px; }
+.tc-made-name { margin: 0 0 2px; font-size: var(--fs-md, 13px); font-weight: 600; color: var(--tx-0); }
+.tc-made-what { margin: 0 0 6px; font-size: var(--fs-sm, 12px); color: var(--tx-1); }
+.tc-made-figs {
+  margin: 0 0 4px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs, 11px);
+  font-variant-numeric: tabular-nums;
+  color: var(--tx-1);
+}
+.tc-made-act { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }
+.tc-made-kept { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm, 12px); color: var(--ok, #3dd68c); }
+.tc-made-note { flex: 1 1 180px; font-size: var(--fs-xs, 11px); color: var(--tx-3); }
+@media (max-width: 600px) {
+  .tc-made .tc-run { min-height: 44px; }
+}
 
 /* ---- controls ---- */
 

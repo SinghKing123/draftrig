@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { PartObject } from './PartObject'
 import { Ports, PendingWire } from './Ports'
 import { Wires } from './Wires'
+import { MotionRig } from './MotionRig'
 import { Solder } from './Solder'
 import { PortIndexProvider } from './portIndex'
 import { CameraRig } from './CameraRig'
@@ -547,6 +548,7 @@ function SceneContents() {
       </group>
 
       <Wires />
+      <MotionRig />
       <Solder />
       <Ports />
       <Ruler />

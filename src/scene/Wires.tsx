@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import type { Connection } from '@/parts/kernel/types'
-import { listInstances, useConnectionList, useDoc } from '@/state/doc'
+import { useConnectionList, useDoc, useInstanceList } from '@/state/doc'
 import { buildPart, instanceMatrix } from '@/parts/kernel/build'
 import { getPart } from '@/parts/kernel/registry'
 import { useSim } from '@/state/sim'
@@ -64,7 +64,8 @@ const wireFragment = /* glsl */ `
  * in is below both of its terminals and ignored anyway.
  */
 function useObstacles(): Obstacle[] {
-  const instances = listInstances(useDoc((s) => s.doc))
+  /* The same array until a part changes: a new one rebuilds every wire in the scene. */
+  const instances = useInstanceList()
   return useMemo(() => {
     const out: Obstacle[] = []
     for (const inst of instances) {
@@ -110,7 +111,7 @@ function WireMesh({
      * every photograph are unchanged.
      */
     return {
-      geometry: new THREE.TubeGeometry(curve, 44, radius, 8, false),
+      geometry: new THREE.TubeGeometry(curve, Math.max(44, (conn.waypoints?.length ?? 0) * 14), radius, 8, false),
       pick: new THREE.TubeGeometry(curve, 24, Math.max(1.9, radius * 2.2), 6, false),
     }
   }, [index, conn, obstacles])
@@ -175,7 +176,8 @@ function WireMesh({
         }}
         userData={{ connectionId: conn.id }}
       >
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        {/* Not drawn at all. The pointer tests the shape, not the material. */}
+        <meshBasicMaterial visible={false} />
       </mesh>
     </mesh>
   )

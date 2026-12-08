@@ -234,31 +234,35 @@ export function homeTheatre(): Doc {
   const outlet = b.add('outlet-mains', [W - 1400, 450, 20], { region: 'uk', ways: '2', switched: true }, [0, 0, 0], 'Wall socket')
 
   /**
-   * Along the riser and up behind whatever it feeds.
+   * Along the back wall, and forward to whatever it feeds.
    *
    * The socket is on the back wall 150 mm above the platform, and for
    * the first 2.7 m of the room there is no floor to run along — there
-   * is riser. So the cable runs on the platform, and drops off the
-   * front edge only for the things that are past it. Routed along the
-   * floor instead, every one of these leads was drawn through the
-   * inside of the riser, and the three to the receiver through the
-   * rack as well.
+   * is riser. So the cable runs on the platform. The back row is reached
+   * from behind. Anything further forward is past a row of chairs, so its
+   * cable goes down the gap at the side, and comes in behind the front row
+   * or along the wall under the screen.
    */
+  const GAP = W - 290
   const run = (from: string, fromPins: [string, string, string], to: string, gauge: number): void => {
     const a = at(from)
     const c = at(to)
-    const beyond = c[2] > RISER_FRONT - 200
-    CORES.forEach(([pa, pb, col], i) => {
-      const via: Vec3[] = [[a[0], ON_RISER, a[2] + 160]]
-      if (beyond) {
-        via.push([c[0] - 120, ON_RISER, RISER_FRONT - 160])
-        via.push([c[0] - 120, FLOOR, RISER_FRONT + 180])
-        via.push([c[0] - 120, FLOOR, c[2] - 160])
+    CORES.forEach(([, pb, col], i) => {
+      const o = i * 9
+      /* Clear of the door's swing and the absorber, or close to the wall on the side without them. */
+      const back = (c[2] > ROW2_Z + 200 || c[0] > a[0] ? 110 : 600) + o
+      const via: Vec3[] = [[a[0], ON_RISER, back]]
+      if (c[2] > ROW1_Z + 200) {
+        via.push([GAP + o, ON_RISER, back], [GAP + o, ON_RISER, RISER_FRONT - 160], [GAP + o, ON_RISER, RISER_FRONT + 80], [GAP + o, FLOOR, RISER_FRONT + 240], [GAP + o, FLOOR, SCREEN_Z - 400], [GAP - 120, FLOOR, SCREEN_Z - 90 - o], [c[0], FLOOR, SCREEN_Z - 90 - o])
+      } else if (c[2] > ROW2_Z + 200) {
+        via.push([GAP + o, ON_RISER, back], [GAP + o, ON_RISER, ROW1_Z - 720 - o], [c[0] - 120 + o, ON_RISER, ROW1_Z - 720 - o])
+      } else if (c[0] > a[0] && c[2] > 1000) {
+        /* Round the rack, which stands between the socket and this corner. */
+        via.push([GAP + o, ON_RISER, back], [GAP + o, ON_RISER, c[2] + o])
       } else {
-        via.push([c[0] - 120, ON_RISER, c[2] - 160])
+        via.push([c[0] - 120 + o, ON_RISER, back], [c[0] - 120 + o, ON_RISER, c[2] - 160])
       }
       b.wireVia([from, fromPins[i]], [to, pb], via, col, gauge)
-      void pa
     })
   }
 
@@ -268,8 +272,8 @@ export function homeTheatre(): Doc {
      which is why it is drawn rather than assumed. */
   CORES.forEach(([pa, pb, col]) => {
     b.wireVia([outlet, `a${pa}`], [proj, pb], [
-      [W - 1400, ON_RISER, 200],
-      [W - 200, ON_RISER, 200],
+      [W - 1400, ON_RISER + 50, 200],
+      [W - 200, ON_RISER + 50, 200],
       [W - 200, ON_RISER + 500, 200],
       [W - 200, H - 100, 200],
       [W - 200, H - 100, SCREEN_Z - 3450],
@@ -322,8 +326,8 @@ export function homeTheatre(): Doc {
   }
 
   /* --- 24 V to the bias strip. */
-  b.wireVia([driver, 'vout'], [strip, 'vin'], [[W - 700, H - 200, 1100], [CX + 900, H - 200, SCREEN_Z - 200]], '#D04A3A', 0.5)
-  b.wireVia([driver, 'vneg'], [strip, 'gnd'], [[W - 680, H - 220, 1100], [CX + 920, H - 220, SCREEN_Z - 200]], BLACK, 0.5)
+  b.wireVia([driver, 'vout'], [strip, 'vin'], [[W - 700, H - 200, 1100], [CX - 1300, H - 200, SCREEN_Z - 220]], '#D04A3A', 0.5)
+  b.wireVia([driver, 'vneg'], [strip, 'gnd'], [[W - 680, H - 220, 1100], [CX - 1320, H - 220, SCREEN_Z - 240]], BLACK, 0.5)
 
   /* --- Picture. One HDMI from the receiver to the projector, up the same
      route as its mains and nowhere near as long as people expect. */

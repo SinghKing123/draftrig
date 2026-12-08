@@ -64,7 +64,7 @@ type Raw = { signed_in?: boolean; sub?: string; plan?: string; used?: number; li
 
 const shape = (r: Raw): Account => ({
   signedIn: true,
-  plan: r.plan === 'pro' ? 'pro' : 'free',
+  plan: r.plan === 'pro' || r.plan === 'admin' ? 'pro' : 'free',
   used: Math.max(0, Number(r.used) || 0),
   limit: Math.max(0, Number(r.limit) || 0),
   period: r.period === 'month' ? 'month' : 'day',
@@ -99,7 +99,7 @@ async function rpc<T>(name: string, args: Record<string, unknown>, bearer: strin
 /* ---- the development ledger ---- */
 
 const DEV_LIMITS: Record<string, { limit: number; period: 'day' | 'month' }> = {
-  free: { limit: 15, period: 'month' },
+  free: { limit: 100, period: 'month' },
   pro: { limit: 500, period: 'month' },
 }
 const ledger = new Map<string, { key: string; used: number }>()
@@ -195,7 +195,9 @@ export async function plans(cfg: UsageConfig): Promise<Record<string, { credits:
     if (!r.ok) return {}
     const rows = (await r.json()) as { plan: string; credits: number; period: string }[]
     return Object.fromEntries(
-      rows.map((x) => [x.plan, { credits: x.credits, period: x.period === 'month' ? ('month' as const) : ('day' as const) }]),
+      rows
+        .filter((x) => x.plan === 'free' || x.plan === 'pro')
+        .map((x) => [x.plan, { credits: x.credits, period: x.period === 'month' ? ('month' as const) : ('day' as const) }]),
     )
   } catch {
     return {}

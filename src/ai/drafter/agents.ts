@@ -37,34 +37,40 @@ export interface Agent {
 }
 
 /** Reading the document. Every agent gets these. */
-const READ = ['search_parts', 'part_detail', 'document_state', 'netlist', 'bill_of_materials']
+const READ = ['search_parts', 'part_detail', 'document_state', 'netlist', 'bill_of_materials', 'show']
 
 export const AGENTS: Record<AgentId, Agent> = {
   drafter: {
     id: 'drafter',
     name: 'Drafter',
-    blurb: 'Lays out builds and wires them',
+    blurb: 'Designs machines, rigs and rooms',
     workspace: 'build',
     brief: [
-      'You are laying out and wiring builds: placing parts, setting their values and',
-      'running conductors between terminals. Check wiring with netlist and behaviour',
-      'with run_simulation before you call anything finished.',
+      'You design whole builds: machines with motors and moving parts, rigs, rooms and',
+      'the electronics that run them. You place real products and parts at their real',
+      'sizes, plug them in, wire them and set their values. Check the layout with',
+      'check_fit, the wiring with netlist and the behaviour with run_simulation before',
+      'you call anything finished.',
     ].join('\n'),
     tools: [
       ...READ,
+      'use_design',
       'add_part',
+      'make_part', 'cut_opening',
       'set_param',
       'connect',
+      'plug_in',
       'move_part',
       'remove_parts',
       'disconnect',
+      'check_fit',
       'run_simulation',
       'set_workspace',
     ],
     openers: [
-      '555 astable blinking a red LED at 2 Hz, from 9 V',
-      'Add a 10k pull-up from the Uno D2 pin to 5 V',
-      'A quadcopter with four motors, four ESCs and a flight controller',
+      'A six-axis motion simulator for an 85 kg driver, with triple screens and a stop button',
+      'A CNC router frame with linear rails and a stepper on every axis',
+      'A home cinema in a 4.8 × 6.6 m basement: 120 inch screen, projector, 7.1 and two rows',
     ],
   },
 
@@ -101,9 +107,9 @@ export const AGENTS: Record<AgentId, Agent> = {
     ].join('\n'),
     tools: [...READ, 'read_sketch', 'set_sketch', 'run_simulation', 'set_param', 'set_workspace'],
     openers: [
-      'Write a sketch that fades the LED on D9',
+      'Write the program for this build, pin by pin from the wiring',
       'Read the current program and explain what it does',
-      'Debounce the button on D2 and toggle the LED',
+      'Put a status screen on the display: supply volts, outputs and uptime',
     ],
   },
 
@@ -129,7 +135,7 @@ export const AGENTS: Record<AgentId, Agent> = {
     tools: READ,
     openers: [
       'What does this build cost, and what is the expensive part?',
-      'Cheaper substitutes for anything over $20',
+      'Where can this build lose $300 without getting worse?',
       'What do I still need to buy to finish this?',
     ],
   },

@@ -44,6 +44,7 @@ export interface BuiltSurface {
   px?: number
   /* screen */
   screen?: string
+  picture?: { show: 'race'; fold: number }
 }
 
 export interface BuiltPart {
@@ -359,7 +360,8 @@ function walk(
         matrix: world,
         size: s.size,
         screen: s.screen,
-        key: `screen|${s.screen}|${s.size.join(',')}`,
+        picture: s.picture,
+        key: `screen|${s.screen}|${s.size.join(',')}|${s.picture?.fold ?? ''}`,
       })
       continue
     }
@@ -370,7 +372,7 @@ function walk(
 
     // A solid kept beside the model cannot share a merged mesh with one the
     // model replaces, or hiding one would hide both.
-    const key = materialKey(s.mat) + (withModel ? '|with-model' : '') + (s.tag === 'spin' ? '|spin' : '')
+    const key = materialKey(s.mat) + (withModel ? '|with-model' : '') + (s.tag === 'spin' || s.tag === 'slide' ? `|${s.tag}` : '')
     let bucket = buckets.get(key)
     if (!bucket) {
       bucket = { key, material: resolveMaterial(s.mat), geos: [], tags: new Set(), withModel }

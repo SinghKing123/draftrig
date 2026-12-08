@@ -13,6 +13,9 @@ import { instantiate, loadModel, peekModel, release } from './modelCache'
 const SELECT_COLOR = new THREE.Color('#4C8DFF')
 const HOVER_COLOR = new THREE.Color('#9CC2FF')
 
+/** Marks the half of an actuator that comes out. See MotionRig. */
+const SLIDES = { slides: true }
+
 interface Props {
   inst: Instance
   selected: boolean
@@ -212,7 +215,10 @@ function PartObjectImpl({ inst, selected, hovered, onPointerDown }: Props) {
           {model && <primitive object={model} />}
           {built.meshes.map((m, i) =>
             (model && !m.withModel) || (spin && m.tags.includes('spin')) ? null : (
-              <mesh key={m.key} geometry={m.geometry} material={materials[i]} castShadow receiveShadow />
+              <mesh
+                key={m.key} geometry={m.geometry} material={materials[i]} castShadow receiveShadow
+                userData={m.tags.includes('slide') ? SLIDES : undefined}
+              />
             ),
           )}
           {spin && !model && (

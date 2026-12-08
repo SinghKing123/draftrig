@@ -204,6 +204,8 @@ const desktopMonitor: PartDef = {
     { key: 'ultrawide', label: 'Ultrawide', type: 'bool', default: false, group: 'Panel', help: '21:9 rather than 16:9, which is wider and shorter for the same diagonal.' },
     { key: 'hz', label: 'Refresh', type: 'enum', default: '144', group: 'Panel', options: ['60', '75', '120', '144', '240'].map((v) => ({ value: v, label: `${v} Hz` })) },
     { key: 'stand', label: 'On its stand', type: 'bool', default: true, group: 'Panel' },
+    { key: 'picture', label: 'Showing', type: 'enum', default: 'plain', group: 'Panel', options: [{ value: 'plain', label: 'Nothing' }, { value: 'race', label: 'A race, from the car' }], help: 'Drawn when the screen is on an arm.' },
+    { key: 'fold', label: 'Turned round by', type: 'number', unit: '°', default: 0, min: -70, max: 70, step: 5, group: 'Panel', help: 'For a screen beside the main one. Right of it is positive.' },
     { key: 'on', label: 'On', type: 'bool', default: true, group: 'Control' },
   ],
   solids: (p) => {
@@ -219,6 +221,9 @@ const desktopMonitor: PartDef = {
       { kind: 'box', mat: screen(bool(p, 'on', true), '#5878A8'), size: [w, h, 2], at: [0, lift + h / 2 + 20, 1] },
       ...socketBlocks(4, [0, lift + 32, -21], 18, [13, 6, 4]),
     ]
+    if (bool(p, 'on', true) && str(p, 'picture', 'plain') === 'race') {
+      out.push({ kind: 'screen', mat: 'epoxy-black', size: [w, h], screen: 'main', picture: { show: 'race', fold: num(p, 'fold', 0) }, at: [0, lift + h / 2 + 20, 2.6], noCollide: true })
+    }
     if (onStand) {
       out.push({ kind: 'box', mat: BLACK_PLASTIC, size: [70, lift + 30, 24], at: [0, lift / 2 + 14, -22], bevel: 3 })
       out.push({ kind: 'box', mat: BLACK_PLASTIC, size: [230, 14, 190], at: [0, 7, -50], bevel: 4 })

@@ -194,11 +194,30 @@ function persist(chats: Chat[], activeId: string | null): void {
     localStorage.setItem(CHATS_KEY, JSON.stringify({ chats: slim, activeId }))
   } catch {
     /*
-     * Out of room, or a private window. Drop the builds first: a
-     * transcript without its document still tells you what you asked and
-     * what was done, which is most of the value, and the alternative is
-     * losing the conversation as well.
+     * Out of room, or a private window. Shed what costs least first:
+     * snapshots in old transcripts and the model's copy of older
+     * conversations. Then the builds that are also filed in Your builds,
+     * which a chat fetches back when it is opened. Only as a last resort
+     * every build, keeping the transcripts: losing the conversation as
+     * well would be worse.
      */
+    const shed = (keepDocs: boolean) =>
+      chats.slice(0, KEEP).map((c, i) => ({
+        ...c,
+        history: i < 3 ? c.history : [],
+        doc: keepDocs || !c.projectId ? c.doc : null,
+        entries: c.entries.map((e) =>
+          e.kind === 'ask' ? { ...e, before: undefined } : e.kind === 'card' && e.card.kind === 'preview' ? { ...e, card: { kind: 'preview' as const } } : e,
+        ),
+      }))
+    for (const keepDocs of [true, false]) {
+      try {
+        localStorage.setItem(CHATS_KEY, JSON.stringify({ chats: shed(keepDocs), activeId }))
+        return
+      } catch {
+        /* Still too big: shed more. */
+      }
+    }
     try {
       const lighter = chats.slice(0, 8).map((c) => ({
         ...c,
@@ -320,6 +339,39 @@ export function editsSince(chatId: string | null | undefined): string[] {
   return describeEdits(was, now)
 }
 
+/*
+ * Which chat's build is on the bench.
+ *
+ * A chat files the bench as its build only when the bench is its own: it
+ * was opened from that chat, or that chat's turn built on it. Without this
+ * a chat shown beside a bench it did not fill (an empty one after a reload,
+ * say) filed that bench over the build it had made, and coming back to the
+ * chat showed nothing built.
+ */
+let benchFor: string | null = null
+
+const hasParts = (doc: Doc | null | undefined): doc is Doc =>
+  !!doc && (doc.order.length > 0 || doc.connectionOrder.length > 0)
+
+/*
+ * A chat whose own copy of its build is gone — overwritten by the bug above,
+ * or dropped when the browser ran out of room — still has it in Your builds.
+ * Fetch it from there, if nobody has started building in the meantime.
+ */
+async function recoverBuild(chatId: string, projectId: string): Promise<void> {
+  const rec = await projects.load(projectId).catch(() => null)
+  if (!hasParts(rec?.doc)) return
+  const s = useDrafter.getState()
+  if (s.activeId !== chatId || benchFor !== chatId || s.busy || hasParts(useDoc.getState().doc)) return
+  useDoc.getState().loadDoc(rec.doc)
+  useDoc.getState().requestFrame('all')
+  const doc = useDoc.getState().doc
+  seen.set(chatId, doc)
+  const chats = useDrafter.getState().chats.map((c) => (c.id === chatId ? { ...c, doc } : c))
+  useDrafter.setState({ chats })
+  persist(chats, useDrafter.getState().activeId)
+}
+
 export const useDrafter = create<DrafterState>((set, get) => ({
   open: readOpen(),
   boundProject: null,
@@ -329,7 +381,8 @@ export const useDrafter = create<DrafterState>((set, get) => ({
   health: null,
   tokens: { prompt: 0, completion: 0 },
   chats: saved.chats,
-  activeId: saved.activeId,
+  // A visit starts on a blank chat; earlier ones stay in the list.
+  activeId: null,
 
   setOpen: (open) => {
     rememberOpen(open)
@@ -353,6 +406,11 @@ export const useDrafter = create<DrafterState>((set, get) => ({
       createdAt: now,
       updatedAt: now,
     }
+    /* In the editor the bench is the project's, and a new chat works on it.
+       On the dashboard it is the last chat's build, and a new chat starts
+       clear rather than building on top of something it never made. */
+    if (!get().boundProject && hasParts(useDoc.getState().doc)) useDoc.getState().newDoc()
+    benchFor = chat.id
     const chats = [chat, ...get().chats]
     set({ chats, activeId: chat.id })
     persist(chats, chat.id)
@@ -365,9 +423,12 @@ export const useDrafter = create<DrafterState>((set, get) => ({
     set({ activeId: id })
     /* The build comes with the conversation. A chat you reopen shows the
        parts it placed, not whatever was last on the bench. */
-    if (chat.doc) useDoc.getState().loadDoc(chat.doc)
+    if (hasParts(chat.doc)) useDoc.getState().loadDoc(chat.doc)
+    else if (!get().boundProject) useDoc.getState().newDoc()
+    benchFor = id
     seen.set(id, useDoc.getState().doc)
     persist(get().chats, id)
+    if (!hasParts(chat.doc) && chat.projectId && !get().boundProject) void recoverBuild(id, chat.projectId)
   },
 
   renameChat: (id, title) => {
@@ -378,7 +439,14 @@ export const useDrafter = create<DrafterState>((set, get) => ({
 
   deleteChat: (id) => {
     const chats = get().chats.filter((c) => c.id !== id)
-    const activeId = get().activeId === id ? (chats[0]?.id ?? null) : get().activeId
+    /* The open chat going takes its build off the bench with it, and leaves
+       a fresh chat, not the next one in the list beside a build it never made. */
+    const wasOpen = get().activeId === id
+    const activeId = wasOpen ? null : get().activeId
+    if (wasOpen && benchFor === id) {
+      benchFor = null
+      if (!get().boundProject) useDoc.getState().newDoc()
+    }
     set({ chats, activeId })
     persist(chats, activeId)
   },
@@ -411,9 +479,12 @@ export const useDrafter = create<DrafterState>((set, get) => ({
     const chatId = id ?? get().activeId
     const chat = get().chats.find((c) => c.id === chatId)
     if (!chat) return
+    const bound = get().boundProject
+    /* Not this chat's bench: filing it would put another build, or none,
+       over the one this chat made. In the editor the project says whose. */
+    if (benchFor !== chatId && !(bound && chat.projectId === bound)) return
     const doc = useDoc.getState().doc
     const empty = doc.order.length === 0 && doc.connectionOrder.length === 0
-    const bound = get().boundProject
     /* Nothing new to keep: the same build, already filed. Opening an old
        chat must not move it to the top of the list. */
     const same = chat.doc !== null && (chat.doc === doc || JSON.stringify(chat.doc) === JSON.stringify(doc))
@@ -468,6 +539,7 @@ export const useDrafter = create<DrafterState>((set, get) => ({
        chat begins from the dashboard: you type, and the chat exists. */
     let chatId = get().activeId
     if (!chatId || !get().chats.some((c) => c.id === chatId)) chatId = get().newChat()
+    benchFor = chatId
 
     const note = (text: string, code?: string): void =>
       pushEntry(set, get, { id: nextId(), kind: 'note', text, code }, chatId)
@@ -584,6 +656,7 @@ export const useDrafter = create<DrafterState>((set, get) => ({
       {
         onSay: (text) => pushEntry(set, get, { id: nextId(), kind: 'say', text }, chatId),
         onDid: (line, ok) => pushEntry(set, get, { id: nextId(), kind: 'did', text: line, ok }, chatId),
+        onCard: (card) => pushEntry(set, get, { id: nextId(), kind: 'card', card }, chatId),
         onError: (text, code) => pushEntry(set, get, { id: nextId(), kind: 'note', text, code }, chatId),
         onAccount: (a) => useAccount.getState().merge(a),
         onUsage: (prompt, completion) =>

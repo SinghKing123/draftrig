@@ -1,4 +1,4 @@
-import type { PartDef, Port, Profile, Vec2, Vec3 } from '../kernel/types'
+import type { PartDef, Params, Port, Profile, Vec2, Vec3 } from '../kernel/types'
 import { registerParts } from '../kernel/registry'
 import { circle, num, str } from './_helpers'
 
@@ -93,7 +93,11 @@ const extrusion: PartDef = {
   doc: {
     description:
       'Modular aluminium framing profile. Every face carries a T-slot, so brackets, nuts and panels attach anywhere along the length.',
-    price: 0.012, // per mm, roughly $12/m
+  },
+  /* About $12 a metre for 2020 and $28 for 4040. */
+  price: (p) => {
+    const s = EXTRUSION_SIZES[str(p, 'size', '2020')] ?? EXTRUSION_SIZES['2020']
+    return num(p, 'length', 300) * (0.006 + s.w * s.h * 0.000014)
   },
   params: [
     {
@@ -204,6 +208,12 @@ const SHEET_MATS: Record<string, { mat: string; label: string; price: number; la
   'abs-black': { mat: 'abs-black', label: 'ABS, black', price: 0.00015 },
 }
 
+/** What one sheet costs, cut to size. */
+function sheetCost(p: Params): number {
+  const rate = SHEET_MATS[str(p, 'material', 'plywood')]?.price ?? 0.00005
+  return num(p, 'width', 300) * num(p, 'depth', 200) * rate * Math.max(1, num(p, 'thickness', 12) / 12)
+}
+
 const panel: PartDef = {
   id: 'panel-sheet',
   name: 'Sheet panel',
@@ -211,6 +221,7 @@ const panel: PartDef = {
   blurb: 'Ply, MDF, acrylic, aluminium or steel, any size',
   tags: ['sheet', 'panel', 'plywood', 'mdf', 'acrylic', 'aluminium', 'steel', 'plate', 'board'],
   doc: { description: 'Flat stock cut to size. Use it for enclosure walls, table tops, mounting plates and gussets.' },
+  price: sheetCost,
   params: [
     {
       key: 'material', label: 'Material', type: 'enum', default: 'plywood', group: 'Stock',
@@ -294,11 +305,10 @@ const panel: PartDef = {
     const w = num(p, 'width', 300)
     const d = num(p, 'depth', 200)
     const t = num(p, 'thickness', 12)
-    const sm = SHEET_MATS[str(p, 'material', 'plywood')]
     return [
       { label: 'Face area', value: `${((w * d) / 1e6).toFixed(3)} m²` },
       { label: 'Volume', value: `${((w * d * t) / 1e3).toFixed(1)} cm³` },
-      { label: 'Est. stock cost', value: '$' + (w * d * (sm?.price ?? 0.00005) * Math.max(1, t / 12)).toFixed(2) },
+      { label: 'Est. stock cost', value: '$' + sheetCost(p).toFixed(2) },
     ]
   },
 }
@@ -339,8 +349,12 @@ const lumber: PartDef = {
   name: 'Dimensional lumber',
   category: 'structural',
   blurb: 'Stud stock in real (dressed) sizes',
-  tags: ['wood', 'lumber', 'timber', '2x4', 'stud', 'framing', 'pine'],
-  doc: { description: 'Softwood framing stock. Sizes are actual dressed dimensions, not nominal.', price: 0.0025 },
+  tags: ['wood', 'lumber', 'timber', 'stud', '2x4', '4x2', 'cls', 'c16', 'c24', '38x89', 'framing', 'pine'],
+  doc: { description: 'Softwood framing stock. Sizes are actual dressed dimensions, not nominal.' },
+  price: (p) => {
+    const s = LUMBER[str(p, 'size', '2x4')] ?? LUMBER['2x4']
+    return num(p, 'length', 600) * s.w * s.h * 7.4e-7
+  },
   params: [
     {
       key: 'size', label: 'Nominal size', type: 'enum', default: '2x4', group: 'Stock',

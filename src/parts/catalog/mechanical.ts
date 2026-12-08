@@ -32,6 +32,7 @@ const squareTube: PartDef = {
     description:
       'Hollow square section. Bending stiffness lives in the material furthest from the centre, so taking the middle out of a bar costs little stiffness and saves most of the mass.',
   },
+  price: (p) => num(p, 'length', 300) * 0.0200,
   params: [
     { key: 'size', label: 'Across flats', type: 'number', unit: 'mm', default: 25, min: 10, max: 100, step: 1, group: 'Section' },
     { key: 'wall', label: 'Wall thickness', type: 'number', unit: 'mm', default: 2, min: 0.8, max: 6, step: 0.2, group: 'Section' },
@@ -93,6 +94,7 @@ const roundTube: PartDef = {
     description:
       'Hollow round section. Unlike a square it has no weak axis, which matters when the load direction is not known in advance, and it is what a torque tube is made of.',
   },
+  price: (p) => num(p, 'length', 300) * 0.0167,
   params: [
     { key: 'od', label: 'Outside diameter', type: 'number', unit: 'mm', default: 25, min: 4, max: 120, step: 1, group: 'Section' },
     { key: 'wall', label: 'Wall thickness', type: 'number', unit: 'mm', default: 2, min: 0.5, max: 8, step: 0.2, group: 'Section' },

@@ -281,11 +281,20 @@ export function buildNetlist(doc: Doc): Netlist {
   }
 
   if (!groundKey) {
-    // Fall back to the negative terminal of the first source in the document.
-    const src = pending.find((p) => p.model.type === 'vsource')
+    /* Fall back to the negative terminal of a source: one that plugs into the
+       wall if there is one, else the first in the document.
+       A wall socket brings its own earth: there is no ground part to add.
+       Nor is there for a supply that plugs into one: an adapter's output is
+       isolated, and its negative is the 0 V everything is read from. */
+    const plugged = (id: string): boolean => {
+      const def = getPart(doc.instances[id]?.defId ?? '')
+      return def?.category === 'mains' || Boolean(def?.params.some((q) => q.key === 'plug'))
+    }
+    const sources = pending.filter((p) => p.model.type === 'vsource')
+    const src = sources.find((p) => plugged(p.instanceId)) ?? sources[0]
     if (src && src.model.type === 'vsource') {
       groundKey = portKey(src.instanceId, src.model.b)
-      if (!strandedGround) {
+      if (!strandedGround && !plugged(src.instanceId)) {
         warnings.push('No ground part — using the first source’s negative terminal as 0 V')
       }
     }

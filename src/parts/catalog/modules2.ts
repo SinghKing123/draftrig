@@ -281,10 +281,10 @@ const servoDriver: PartDef = {
 
 const loadCell: PartDef = {
   id: 'load-cell',
-  name: 'Load cell',
+  name: 'Bar load cell',
   category: 'sensor',
   blurb: 'A full Wheatstone bridge whose arms move with the load',
-  tags: ['load cell', 'strain gauge', 'scale', 'weight', 'force sensor', 'wheatstone', 'hx711'],
+  tags: ['bar load cell', 'strain gauge', 'scale', 'weight', 'force sensor', 'wheatstone', 'hx711', 'load cell'],
   doc: {
     price: 4,
     description:

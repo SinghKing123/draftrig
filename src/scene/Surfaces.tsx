@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import type { BuiltSurface } from '@/parts/kernel/build'
 import { fbKey, peekFramebuffer } from '@/sim/display/framebuffer'
 import { createLiveTexture, silkTexture } from './textures'
+import { raceMaterial } from './racePicture'
 
 /**
  * The flat, textured surfaces of a part: silkscreen and live displays.
@@ -93,12 +94,25 @@ function Screen({ surface, instanceId }: { surface: BuiltSurface; instanceId: st
   )
 }
 
+/** A screen with a picture of its own, such as the view from a car. */
+function Picture({ surface }: { surface: BuiltSurface }) {
+  const material = useMemo(() => raceMaterial(surface.size, surface.picture?.fold ?? 0), [surface])
+  useEffect(() => () => material.dispose(), [material])
+  return (
+    <mesh matrixAutoUpdate={false} matrix={surface.matrix} renderOrder={1} material={material}>
+      <planeGeometry args={[surface.size[0], surface.size[1]]} />
+    </mesh>
+  )
+}
+
 export function Surfaces({ surfaces, instanceId }: { surfaces: BuiltSurface[]; instanceId: string }) {
   return (
     <>
       {surfaces.map((s, i) =>
         s.kind === 'silk' ? (
           <Silk key={`${s.key}-${i}`} surface={s} />
+        ) : s.picture ? (
+          <Picture key={`${s.key}-${i}`} surface={s} />
         ) : (
           <Screen key={`${s.key}-${i}`} surface={s} instanceId={instanceId} />
         ),

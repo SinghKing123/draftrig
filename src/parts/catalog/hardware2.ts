@@ -683,6 +683,7 @@ const dinRail: PartDef = {
   blurb: 'TS35 top-hat rail for breakers, terminals and modules',
   tags: ['din rail', 'ts35', 'top hat rail', 'rail', 'control panel', 'enclosure', 'terminal'],
   doc: { price: 3, description: 'The 35 mm top-hat rail every control cabinet is built on. Anything with a DIN clip snaps on and slides along it.' },
+  price: (p) => num(p, 'length', 300) * 0.0100,
   params: [{ key: 'length', label: 'Length', type: 'number', unit: 'mm', default: 300, min: 50, max: 2000, step: 10, group: 'Rail' }],
   solids: (p) => {
     const L = num(p, 'length', 300)

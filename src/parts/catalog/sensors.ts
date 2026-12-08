@@ -512,7 +512,7 @@ const hall: PartDef = {
   name: 'Hall effect switch',
   category: 'sensor',
   blurb: 'Open-drain output that a magnet pulls low',
-  tags: ['hall', 'magnet', 'sensor', 'a3144', 'proximity', 'rpm', 'position'],
+  tags: ['hall', 'magnet', 'sensor', 'a3144', 'rpm', 'position', 'proximity'],
   doc: {
     mpn: 'A3144',
     price: 0.35,

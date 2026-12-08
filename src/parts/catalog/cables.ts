@@ -73,7 +73,7 @@ const usbCable: PartDef = {
   name: 'USB cable',
   category: 'wire',
   blurb: 'Four conductors, each with the resistance its gauge gives it',
-  tags: ['usb cable', 'usb', 'usb-c', 'cable', 'charging cable', 'lead', 'micro usb', 'data cable'],
+  tags: ['usb cable', 'usb', 'usb-c', 'usb-c cable', 'usb c to c', 'cable', 'charging cable', 'lead', 'micro usb', 'data cable'],
   doc: {
     price: 8,
     description:

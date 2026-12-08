@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { checkFit } from '@/parts/kernel/fit'
 import '@/parts'
 import { getPart } from '@/parts/kernel/registry'
 import { listInstances } from '@/state/doc'
@@ -87,5 +88,11 @@ describe('arcade cabinet', () => {
       }
     }
     expect([...switches].filter((s) => !seen.has(s)), 'switches off the common chain').toEqual([])
+  })
+})
+
+describe('the cabinet as built', () => {
+  it('could be built: nothing in the same place, nothing in mid air', () => {
+    expect(checkFit(listInstances(arcadeCabinet()))).toEqual({ overlaps: [], inside: [], sunk: [], floating: [] })
   })
 })

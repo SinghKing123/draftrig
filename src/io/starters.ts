@@ -1,3 +1,5 @@
+import { router } from './router'
+import { motionSimulator } from './simulator'
 import type { Doc } from '@/state/doc'
 import { emptyDoc } from '@/state/doc'
 import type { Instance, Params, Vec3 } from '@/parts/kernel/types'
@@ -7,7 +9,6 @@ import {
   arcadeCabinet,
   controlStack,
   benchClock,
-  cncRouter,
   controlPanel,
   eightBit,
   espWeather,
@@ -26,6 +27,7 @@ import { lab10Buzzer, lab9Blinker } from './labs'
 import { studioDesk } from './studio'
 import { homeTheatre } from './theatre'
 import { droidSoundPod } from './droid'
+import { printerEnclosure } from './enclosure'
 import { consoleDesk, kitchenCounter } from './setups'
 
 /**
@@ -316,10 +318,10 @@ export interface Starter {
 
 /*
  * Order decides what the front page and the dashboard show first, so the
- * dense boards lead. The plywood decks and the bench supply are further down:
- * a sheet of wood and a grey box are the two things in the catalog that
- * photograph worst, and leading with them made the whole set look like the
- * back room of a hardware shop.
+ * big builds lead: rooms, setups and machines, the projects somebody plans
+ * for weeks before buying anything. The lab-sheet circuits (a 555, an LED
+ * on a breadboard) are last. They are for learning the editor, and leading
+ * with them made the whole product look like a school kit.
  *
  * Machines as well as circuits.
  *
@@ -335,6 +337,17 @@ export interface Starter {
  * promise about what the editor does.
  */
 export const STARTERS: Starter[] = [
+  { id: 'motion-simulator', title: 'Motion simulator', blurb: 'A racing cockpit on six servo actuators, with the drives and the wiring behind it', kind: 'build', tags: ["motion simulator","sim racing","stewart platform","hexapod","6dof","actuator","servo","cockpit","racing","flight","motion rig"], build: () => motionSimulator() },
+  { id: 'home-theatre', title: 'Home theatre', blurb: 'A 120 inch screen, a projector placed by arithmetic, and a back row that can see over the front one', kind: 'build', tags: ["home theatre","cinema","projector","screen","seating","riser","surround","atmos","7.1","room","av","sightline","basement"], build: homeTheatre },
+  { id: 'studio-desk', title: 'Studio desk', blurb: 'An ultrawide, a pen display, monitors at ear height, a rack on the wall and the cable for all of it', kind: 'build', tags: ["desk","studio","setup","workstation","monitor","speakers","microphone","interface","dock","rack","nas","light","acoustic","battlestation","layout"], build: studioDesk },
+  { id: 'cnc-router', title: 'CNC router', blurb: 'A gantry on ball screws with a 2.2 kW spindle, for a 1200 × 900 sheet', kind: 'build', tags: ["cnc","router","gantry","spindle","ball screw","servo","milling","plywood","aluminium","machine"], build: router },
+  { id: 'quadcopter', title: 'Quadcopter', blurb: 'Four arms, four motors and a flight controller between two plates', kind: 'build', tags: ["drone","quad","quadcopter","fpv","motor","propeller","esc","lipo","imu","flight","radio","airframe"], build: quadcopter },
+  { id: 'control-cabinet', title: 'Control cabinet', blurb: 'Four switched zones on a DIN rail, behind a clear door', kind: 'build', tags: ["cabinet","panel","din rail","relay","esp32","automation","enclosure","wago","irrigation","zones","industrial"], build: controlCabinet },
+  { id: 'arcade', title: 'Bartop arcade cabinet', blurb: 'Plywood carcass, 15-inch panel, stick and six buttons on a Pi', kind: 'build', tags: ["arcade","cabinet","bartop","joystick","buttons","raspberry pi","retro","monitor","plywood","hdmi","speakers"], build: arcadeCabinet },
+  { id: 'desk-setup', title: 'Desk setup', blurb: 'A desk, a TV, a heater, and one socket that cannot carry them', kind: 'build', tags: ["desk","setup","room","pc","monitor","tv","console","mains","socket","extension","battlestation","office","av"], build: deskSetup },
+  { id: 'xbox-desk', title: 'Xbox desk', blurb: 'A Series X at its real size beside a monitor, both on cords to one wall socket', kind: 'build', tags: ["xbox","series x","console","desk","setup","gaming","monitor","mains","socket","cord","microsoft"], build: consoleDesk },
+  { id: 'message-board', title: 'LED message board', blurb: 'Forty-eight matrix modules on a stand, three thousand dots', kind: 'build', tags: ["led","matrix","max7219","sign","message","display","dot matrix","scroll","board","advert","text"], build: messageBoard },
+  { id: 'rover', title: 'Four-wheel rover', blurb: 'Deck, gearmotors, wheels and the electronics riding on top', kind: 'build', tags: ["rover","robot","wheels","chassis","motor","deck","drive","four wheel"], build: rover },
   {
     id: 'eight-bit',
     title: 'Eight-bit machine',
@@ -342,6 +355,32 @@ export const STARTERS: Starter[] = [
     kind: 'circuit',
     tags: ['logic', '595', 'shift register', 'breadboard', 'computer', 'register', '555', 'clock', 'ttl', 'lamps', 'bus', 'dense'],
     build: eightBit,
+  },
+  { id: 'kitchen-counter', title: 'Kitchen counter', blurb: 'An air fryer, a kettle, a toaster and a microwave, and one socket that cannot carry two of them', kind: 'build', tags: ["kitchen","counter","worktop","air fryer","kettle","toaster","microwave","appliance","socket","mains","overload","setup","cosori"], build: kitchenCounter },
+  { id: 'room-setup', title: 'Room setup', blurb: 'A room, a desk against the wall, a television on the other one, and two sockets', kind: 'build', tags: ["room","space","layout","plan","desk","tv","setup","office","mains"], build: roomSetup },
+  { id: 'shop-rack', title: 'Extrusion shop rack', blurb: 'Four posts, sixteen joints, three shelves and a set of casters', kind: 'build', tags: ["rack","extrusion","2020","frame","shelf","structure","bracket","t-nut","caster","workshop","aluminium","shelving"], build: shopRack },
+  { id: 'workbench', title: 'Workbench', blurb: 'Extrusion frame on casters, worktop, and a rail of terminals', kind: 'build', tags: ["bench","desk","workbench","extrusion","caster","worktop","din rail","terminal","shop","space"], build: workbench },
+  { id: 'printer-enclosure', title: '3D printer enclosure', blurb: 'A 2020 frame and clear panels round an open printer, with an extractor on the roof, a light and a thermometer', kind: 'build', tags: ["3d printer","enclosure","printer","fumes","extractor","carbon filter","2020","extrusion","acrylic","led strip","esp32","temperature","bedroom","prusa","ender"], build: printerEnclosure },
+  { id: 'thrust-rig', title: 'Thrust test rig', blurb: 'A motor on a load cell, braced against a plywood deck', kind: 'build', tags: ["thrust","rig","test","load cell","brushless","motor","esc","bench","measurement"], build: thrustRig },
+  { id: 'droid-sound', title: 'Droid sound pod', blurb: 'An ESP32, an amp and a speaker in a printed pod that hides under an R4 droid', kind: 'build', tags: ["droid","r2","r4","astromech","esp32","speaker","sound","i2s","max98357","3d print","enclosure","lipo","toy","hidden","mod"], build: droidSoundPod },
+  { id: 'desk-terminal', title: 'Desk terminal', blurb: 'A board, a 16x2 panel and a knob, in a case with a lid on it', kind: 'build', tags: ["terminal","lcd","1602","enclosure","case","device","knob","encoder","front panel","product","computer","rtc"], build: deskTerminal },
+  { id: 'servo-arm', title: 'Servo arm', blurb: 'Two jointed links, brackets and horns, on a weighted base', kind: 'build', tags: ["servo","arm","joint","linkage","bracket","horn","robot","mechanism"], build: servoArm },
+  {
+    id: 'rfid-lock',
+    title: 'RFID door lock',
+    blurb: 'A card reader, a keypad and the solenoid that moves the bolt',
+    kind: 'build',
+    tags: ['rfid', 'rc522', 'keypad', 'relay', 'solenoid', 'lock', 'door', 'access', 'spi', 'panel'],
+    build: rfidLock,
+  },
+  { id: 'control-stack', title: 'Three-tier control stack', blurb: 'Supply, logic and panel on three decks, loom up the side', kind: 'build', tags: ["stack","deck","standoff","shift register","lcd","controller","tiers","loom","panel"], build: controlStack },
+  {
+    id: 'esp-weather',
+    title: 'ESP32 sensor node',
+    blurb: 'A 3.3 V board reading two sensors and driving a bar',
+    kind: 'circuit',
+    tags: ['esp32', 'esp', 'wifi', 'oled', 'i2c', 'sensor', 'temperature', 'humidity', 'gas', 'perfboard'],
+    build: espWeather,
   },
   {
     id: 'matrix',
@@ -359,6 +398,19 @@ export const STARTERS: Starter[] = [
     tags: ['lcd', '1602', 'display', 'arduino', 'potentiometer', 'contrast', 'perfboard'],
     build: scoreboard,
   },
+  { id: 'plant-watering', title: 'Plant watering controller', blurb: 'Soil probe, relay and a pump, on an ESP32', kind: 'build', tags: ["plant","water","pump","soil","relay","esp32","automation","garden","sensor","irrigation"], build: plantWatering },
+  { id: 'pi-case', title: 'Pi enclosure', blurb: 'A single-board computer bolted into a case, inserts and all', kind: 'build', tags: ["case","enclosure","raspberry pi","sbc","standoff","insert","panel","box","3d print"], build: piCase },
+  { id: 'drawer-unit', title: 'Drawer unit', blurb: 'Three drawers in a plywood carcass, drawn closed', kind: 'build', tags: ["drawer","cabinet","storage","slide","plywood","carcass","knob","furniture"], build: drawerUnit },
+  { id: 'ps5-stand', title: 'Console stand', blurb: 'A 2020 frame built around an upright console, with the clearance it needs', kind: 'build', tags: ["ps5","console","stand","shelf","extrusion","2020","frame","setup","gaming"], build: ps5Stand },
+  { id: 'panel', title: 'Control panel', blurb: 'Everything a hand touches, on one aluminium face', kind: 'build', tags: ["panel","enclosure","switches","aluminium","front","controls","knobs"], build: controlPanel },
+  {
+    id: 'bench-clock',
+    title: 'Bench clock, on perfboard',
+    blurb: 'A finished board: display, clock, sensor, buttons and the parts you only find you need once you build it',
+    kind: 'circuit',
+    tags: ["clock","rtc","perfboard","sensor","buttons","alarm","project","finished"],
+    build: benchClock,
+  },
   {
     id: 'logic-bench',
     title: 'Shift register on a breadboard',
@@ -368,22 +420,6 @@ export const STARTERS: Starter[] = [
     build: logicBench,
   },
   {
-    id: 'esp-weather',
-    title: 'ESP32 sensor node',
-    blurb: 'A 3.3 V board reading two sensors and driving a bar',
-    kind: 'circuit',
-    tags: ['esp32', 'esp', 'wifi', 'oled', 'i2c', 'sensor', 'temperature', 'humidity', 'gas', 'perfboard'],
-    build: espWeather,
-  },
-  {
-    id: 'rfid-lock',
-    title: 'RFID door lock',
-    blurb: 'A card reader, a keypad and the solenoid that moves the bolt',
-    kind: 'build',
-    tags: ['rfid', 'rc522', 'keypad', 'relay', 'solenoid', 'lock', 'door', 'access', 'spi', 'panel'],
-    build: rfidLock,
-  },
-  {
     id: 'sound-bench',
     title: '555 audio oscillator',
     blurb: 'The same chip as the blinker, four decades faster, into a speaker',
@@ -391,6 +427,9 @@ export const STARTERS: Starter[] = [
     tags: ['555', 'ne555', 'audio', 'tone', 'oscillator', 'speaker', 'breadboard', 'potentiometer', 'analogue'],
     build: soundBench,
   },
+  { id: 'lcd', title: 'Text on an LCD', blurb: 'A board bit-banging a 16x2 panel over its real bus', kind: 'circuit', tags: ["lcd","1602","hd44780","display","text","arduino","screen","bus"], build: lcdText },
+  { id: 'oled', title: 'OLED over I2C', blurb: 'Four wires, a decoded bus and a panel that fills in', kind: 'circuit', tags: ["oled","i2c","ssd1306","display","screen","arduino","bus"], build: oledText },
+  { id: 'mcu', title: 'Microcontroller blink', blurb: 'A board running a sketch, driving a real LED', kind: 'circuit', tags: ["arduino","uno","microcontroller","sketch","code","blink","firmware"], build: mcuBlink },
   {
     id: 'lab9-blinker',
     title: 'Blinking light, 555',
@@ -407,41 +446,6 @@ export const STARTERS: Starter[] = [
     tags: ['555', 'ne555', 'astable', 'buzzer', 'speaker', 'tone', 'audio', 'potentiometer', 'breadboard', 'lab', '9v'],
     build: lab10Buzzer,
   },
-  { id: 'led', title: 'LED on a breadboard', blurb: 'Supply, resistor and LED, see the current arrive', kind: 'circuit', tags: ["led","breadboard","resistor","ohms law","first","beginner","current"], build: ledCircuit },
   { id: 'blink555', title: '555 blinker', blurb: 'The classic astable, flashing at one hertz', kind: 'circuit', tags: ["555","ne555","timer","astable","oscillator","blink","flash","capacitor"], build: blinker555 },
-  { id: 'mcu', title: 'Microcontroller blink', blurb: 'A board running a sketch, driving a real LED', kind: 'circuit', tags: ["arduino","uno","microcontroller","sketch","code","blink","firmware"], build: mcuBlink },
-  { id: 'lcd', title: 'Text on an LCD', blurb: 'A board bit-banging a 16x2 panel over its real bus', kind: 'circuit', tags: ["lcd","1602","hd44780","display","text","arduino","screen","bus"], build: lcdText },
-  { id: 'oled', title: 'OLED over I2C', blurb: 'Four wires, a decoded bus and a panel that fills in', kind: 'circuit', tags: ["oled","i2c","ssd1306","display","screen","arduino","bus"], build: oledText },
-  {
-    id: 'bench-clock',
-    title: 'Bench clock, on perfboard',
-    blurb: 'A finished board: display, clock, sensor, buttons and the parts you only find you need once you build it',
-    kind: 'circuit',
-    tags: ["clock","rtc","perfboard","sensor","buttons","alarm","project","finished"],
-    build: benchClock,
-  },
-  { id: 'ps5-stand', title: 'Console stand', blurb: 'A 2020 frame built around an upright console, with the clearance it needs', kind: 'build', tags: ["ps5","console","stand","shelf","extrusion","2020","frame","setup","gaming"], build: ps5Stand },
-  { id: 'room-setup', title: 'Room setup', blurb: 'A room, a desk against the wall, a television on the other one, and two sockets', kind: 'build', tags: ["room","space","layout","plan","desk","tv","setup","office","mains"], build: roomSetup },
-  { id: 'desk-setup', title: 'Desk setup', blurb: 'A desk, a TV, a heater, and one socket that cannot carry them', kind: 'build', tags: ["desk","setup","room","pc","monitor","tv","console","mains","socket","extension","battlestation","office","av"], build: deskSetup },
-  { id: 'home-theatre', title: 'Home theatre', blurb: 'A 120 inch screen, a projector placed by arithmetic, and a back row that can see over the front one', kind: 'build', tags: ["home theatre","cinema","projector","screen","seating","riser","surround","atmos","7.1","room","av","sightline","basement"], build: homeTheatre },
-  { id: 'studio-desk', title: 'Studio desk', blurb: 'An ultrawide, a pen display, monitors at ear height, a rack on the wall and the cable for all of it', kind: 'build', tags: ["desk","studio","setup","workstation","monitor","speakers","microphone","interface","dock","rack","nas","light","acoustic","battlestation","layout"], build: studioDesk },
-  { id: 'message-board', title: 'LED message board', blurb: 'Forty-eight matrix modules on a stand, three thousand dots', kind: 'build', tags: ["led","matrix","max7219","sign","message","display","dot matrix","scroll","board","advert","text"], build: messageBoard },
-  { id: 'shop-rack', title: 'Extrusion shop rack', blurb: 'Four posts, sixteen joints, three shelves and a set of casters', kind: 'build', tags: ["rack","extrusion","2020","frame","shelf","structure","bracket","t-nut","caster","workshop","aluminium","shelving"], build: shopRack },
-  { id: 'desk-terminal', title: 'Desk terminal', blurb: 'A board, a 16x2 panel and a knob, in a case with a lid on it', kind: 'build', tags: ["terminal","lcd","1602","enclosure","case","device","knob","encoder","front panel","product","computer","rtc"], build: deskTerminal },
-  { id: 'control-cabinet', title: 'Control cabinet', blurb: 'Four switched zones on a DIN rail, behind a clear door', kind: 'build', tags: ["cabinet","panel","din rail","relay","esp32","automation","enclosure","wago","irrigation","zones","industrial"], build: controlCabinet },
-  { id: 'kitchen-counter', title: 'Kitchen counter', blurb: 'An air fryer, a kettle, a toaster and a microwave, and one socket that cannot carry two of them', kind: 'build', tags: ["kitchen","counter","worktop","air fryer","kettle","toaster","microwave","appliance","socket","mains","overload","setup","cosori"], build: kitchenCounter },
-  { id: 'xbox-desk', title: 'Xbox desk', blurb: 'A Series X at its real size beside a monitor, both on cords to one wall socket', kind: 'build', tags: ["xbox","series x","console","desk","setup","gaming","monitor","mains","socket","cord","microsoft"], build: consoleDesk },
-  { id: 'droid-sound', title: 'Droid sound pod', blurb: 'An ESP32, an amp and a speaker in a printed pod that hides under an R4 droid', kind: 'build', tags: ["droid","r2","r4","astromech","esp32","speaker","sound","i2s","max98357","3d print","enclosure","lipo","toy","hidden","mod"], build: droidSoundPod },
-  { id: 'quadcopter', title: 'Quadcopter', blurb: 'Four arms, four motors and a flight controller between two plates', kind: 'build', tags: ["drone","quad","quadcopter","fpv","motor","propeller","esc","lipo","imu","flight","radio","airframe"], build: quadcopter },
-  { id: 'plant-watering', title: 'Plant watering controller', blurb: 'Soil probe, relay and a pump, on an ESP32', kind: 'build', tags: ["plant","water","pump","soil","relay","esp32","automation","garden","sensor","irrigation"], build: plantWatering },
-  { id: 'control-stack', title: 'Three-tier control stack', blurb: 'Supply, logic and panel on three decks, loom up the side', kind: 'build', tags: ["stack","deck","standoff","shift register","lcd","controller","tiers","loom","panel"], build: controlStack },
-  { id: 'arcade', title: 'Bartop arcade cabinet', blurb: 'Plywood carcass, 15-inch panel, stick and six buttons on a Pi', kind: 'build', tags: ["arcade","cabinet","bartop","joystick","buttons","raspberry pi","retro","monitor","plywood","hdmi","speakers"], build: arcadeCabinet },
-  { id: 'pi-case', title: 'Pi enclosure', blurb: 'A single-board computer bolted into a case, inserts and all', kind: 'build', tags: ["case","enclosure","raspberry pi","sbc","standoff","insert","panel","box","3d print"], build: piCase },
-  { id: 'workbench', title: 'Workbench', blurb: 'Extrusion frame on casters, worktop, and a rail of terminals', kind: 'build', tags: ["bench","desk","workbench","extrusion","caster","worktop","din rail","terminal","shop","space"], build: workbench },
-  { id: 'drawer-unit', title: 'Drawer unit', blurb: 'Three drawers in a plywood carcass, drawn closed', kind: 'build', tags: ["drawer","cabinet","storage","slide","plywood","carcass","knob","furniture"], build: drawerUnit },
-  { id: 'cnc-router', title: 'CNC router frame', blurb: 'Extrusion gantry, linear rails and leadscrews, laid out to size', kind: 'build', tags: ["cnc","router","gantry","extrusion","rail","leadscrew","stepper","frame","machine","2020"], build: cncRouter },
-  { id: 'rover', title: 'Four-wheel rover', blurb: 'Deck, gearmotors, wheels and the electronics riding on top', kind: 'build', tags: ["rover","robot","wheels","chassis","motor","deck","drive","four wheel"], build: rover },
-  { id: 'thrust-rig', title: 'Thrust test rig', blurb: 'A motor on a load cell, braced against a plywood deck', kind: 'build', tags: ["thrust","rig","test","load cell","brushless","motor","esc","bench","measurement"], build: thrustRig },
-  { id: 'servo-arm', title: 'Servo arm', blurb: 'Two jointed links, brackets and horns, on a weighted base', kind: 'build', tags: ["servo","arm","joint","linkage","bracket","horn","robot","mechanism"], build: servoArm },
-  { id: 'panel', title: 'Control panel', blurb: 'Everything a hand touches, on one aluminium face', kind: 'build', tags: ["panel","enclosure","switches","aluminium","front","controls","knobs"], build: controlPanel },
+  { id: 'led', title: 'LED on a breadboard', blurb: 'Supply, resistor and LED, see the current arrive', kind: 'circuit', tags: ["led","breadboard","resistor","ohms law","first","beginner","current"], build: ledCircuit },
 ]

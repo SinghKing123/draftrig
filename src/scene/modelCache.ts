@@ -79,6 +79,33 @@ function cacheKey(spec: ModelSpec): string {
 }
 
 /**
+ * A copy of a geometry with a transform baked into its vertices.
+ *
+ * The files are stored quantised: positions are 16-bit integers standing for
+ * -1 to 1, and the node's scale makes them the real size. Baking that scale
+ * writes the real size back into the same integers, and everything past 1
+ * wraps round, which drew the cinema's recliners as heaps of shards. So the
+ * positions become floats before anything is written to them.
+ */
+export function bake(source: THREE.BufferGeometry, matrix: THREE.Matrix4): THREE.BufferGeometry {
+  const geometry = source.clone()
+  const pos = geometry.getAttribute('position')
+  if (pos && !(pos.array instanceof Float32Array)) {
+    const out = new Float32Array(pos.count * 3)
+    for (let i = 0; i < pos.count; i++) {
+      out[i * 3] = pos.getX(i)
+      out[i * 3 + 1] = pos.getY(i)
+      out[i * 3 + 2] = pos.getZ(i)
+    }
+    geometry.setAttribute('position', new THREE.BufferAttribute(out, 3))
+  }
+  /* The loader's box is in the old frame, and a clone carries it along. */
+  geometry.boundingBox = null
+  geometry.boundingSphere = null
+  return geometry.applyMatrix4(matrix)
+}
+
+/**
  * Bake the file into a flat list of meshes in one frame.
  *
  * Every mesh's own transform, and the spec's rotation, go into a copy of its
@@ -93,9 +120,7 @@ function prepare(root: THREE.Object3D, spec: ModelSpec): THREE.Object3D {
   root.traverse((o) => {
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh) return
-    const geometry = mesh.geometry.clone()
-    geometry.applyMatrix4(mesh.matrixWorld)
-    const baked = new THREE.Mesh(geometry, mesh.material)
+    const baked = new THREE.Mesh(bake(mesh.geometry, mesh.matrixWorld), mesh.material)
     // Names matched by `hide`: the node's own, its parents' (exporters often
     // put the useful name on a parent), and its materials'.
     const names: string[] = []

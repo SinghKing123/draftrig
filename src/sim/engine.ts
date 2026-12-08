@@ -187,8 +187,9 @@ class SimEngine {
     if (sim.running) {
       // Live parameters are picked up once per tick, not once per timestep.
       this.behaviours?.refreshParams()
-      const dt = sim.dt
       const target = wall * sim.speed + this.debt
+      /* A machine that is only supplies, wire and loads can take the whole frame in one go. */
+      const dt = nl.circuit.steady && !nl.behaviours.length ? Math.max(sim.dt, target) : sim.dt
       const steps = Math.floor(target / dt)
       this.debt = target - steps * dt
 
@@ -199,8 +200,9 @@ class SimEngine {
         const r = nl.circuit.step(dt)
         if (!r.converged) break
         this.sample(nl)
-        // Check the clock every so often rather than every step.
-        if ((done & 63) === 63 && performance.now() > deadline) {
+        // Every step: on a big machine one step is most of a millisecond, and
+        // looking only now and then ran several times over the budget.
+        if (performance.now() > deadline) {
           done++
           break
         }
@@ -297,7 +299,8 @@ class SimEngine {
         // Perceived brightness tracks current with a strong knee: an LED at
         // 1 mA is visibly lit but dim, at 20 mA it is at full output.
         const drive = Math.max(0, i)
-        glow[d.instanceId] = Math.min(2.6, Math.pow(drive / 0.02, 0.45) * 1.6)
+        // Rounded to what an eye can tell apart, so a steady lamp is not redrawn.
+        glow[d.instanceId] = Math.round(Math.min(2.6, Math.pow(drive / 0.02, 0.45) * 1.6) * 50) / 50
         if (drive > 0.03) {
           issues.push({
             severity: 'error',
@@ -417,6 +420,10 @@ class SimEngine {
     for (const w of nl.warnings) issues.push({ severity: 'warning', message: w })
     for (const e of nl.errors) issues.push({ severity: 'error', message: e })
 
+    /* The same list while it says the same things, so nothing showing it redraws. */
+    const was = useSim.getState().issues
+    const same = was.length === issues.length && was.every((w, i) => w.message === issues[i].message && w.instanceId === issues[i].instanceId && w.severity === issues[i].severity)
+
     useSim.getState().publish({
       realtimeRatio: this.realtimeRatio,
       time: nl.circuit.time,
@@ -426,7 +433,7 @@ class SimEngine {
       power,
       glow,
       motion,
-      issues,
+      issues: same ? was : issues,
       converged: true,
     })
   }

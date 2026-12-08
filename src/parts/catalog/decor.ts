@@ -752,7 +752,7 @@ const cableTray: PartDef = {
   name: 'Cable tray',
   category: 'decor',
   blurb: 'Under the desk, with a capacity in leads',
-  tags: ['cable tray', 'cable management', 'under desk', 'basket', 'tidy', 'trunking', 'decor', 'desk', 'wires'],
+  tags: ['desk cable tray', 'under desk tray', 'cable management', 'under desk', 'basket', 'tidy', 'decor', 'desk', 'wires'],
   doc: {
     price: 38,
     description:
@@ -839,7 +839,7 @@ const raceway: PartDef = {
   name: 'Wall raceway',
   category: 'decor',
   blurb: 'Trunking down a wall, with a bend radius in it',
-  tags: ['raceway', 'trunking', 'cable cover', 'conduit', 'wall', 'cable management', 'tidy', 'decor', 'hdmi'],
+  tags: ['trunking', 'raceway', 'mini trunking', 'cable cover', 'wall', 'cable management', 'tidy', 'decor', 'hdmi', 'conduit'],
   doc: {
     price: 18,
     description:

@@ -127,11 +127,13 @@ const arcadeButton: PartDef = {
     const down = bool(p, 'pressed', false)
     return [
       { kind: 'cyl', mat: BLACK, r: r + 1.5, h: 3, at: [0, -1.5, 0] },
-      { kind: 'cyl', mat: BLACK, r: r - 1, h: 22, at: [0, -14, 0] },
+      /* Below the flange is behind the panel, through its cutout: it shares no
+         space with the deck, whatever a box round it says. */
+      { kind: 'cyl', mat: BLACK, r: r - 1, h: 22, at: [0, -14, 0], noCollide: true },
       { kind: 'cyl', mat: { color: str(p, 'capColor', '#D93025'), rough: 0.3, density: 1.2 }, r, h: 6, at: [0, down ? 2 : 3.4, 0], tag: 'cap' },
-      { kind: 'box', mat: { color: '#D8DCE2', rough: 0.6, density: 1.4 }, size: [20, 10, 6], at: [0, -28, 0] },
-      { kind: 'box', mat: 'tin', size: [1.2, 5, 4], at: [-6, -33, 0] },
-      { kind: 'box', mat: 'tin', size: [1.2, 5, 4], at: [6, -33, 0] },
+      { kind: 'box', mat: { color: '#D8DCE2', rough: 0.6, density: 1.4 }, size: [20, 10, 6], at: [0, -28, 0], noCollide: true },
+      { kind: 'box', mat: 'tin', size: [1.2, 5, 4], at: [-6, -33, 0], noCollide: true },
+      { kind: 'box', mat: 'tin', size: [1.2, 5, 4], at: [6, -33, 0], noCollide: true },
     ] satisfies Solid[]
   },
   ports: (): Port[] => [
@@ -174,13 +176,14 @@ const joystick: PartDef = {
     const rz = lean === 'left' ? tilt : lean === 'right' ? -tilt : 0
     return [
       { kind: 'box', mat: CHROME, size: [78, 3, 78], at: [0, -2, 0] },
-      { kind: 'box', mat: BLACK, size: [50, 26, 50], at: [0, -17, 0], bevel: 1 },
+      /* The body hangs under the panel through its cutout. */
+      { kind: 'box', mat: BLACK, size: [50, 26, 50], at: [0, -17, 0], bevel: 1, noCollide: true },
       { kind: 'cyl', mat: CHROME, r: 3.5, h: 42, at: [0, 20, 0], rot: [rx, 0, rz] },
       { kind: 'sphere', mat: { color: str(p, 'ballColor', '#E8343C'), rough: 0.26, density: 1.2 },
         r: 17, at: [Math.sin((rz * Math.PI) / 180) * -40, 40, Math.sin((rx * Math.PI) / 180) * 40], tag: 'ball' },
       // Four microswitches, one to a side.
       ...([[-30, 0], [30, 0], [0, -30], [0, 30]] as const).map(
-        ([x, z]): Solid => ({ kind: 'box', mat: { color: '#D8DCE2', rough: 0.6, density: 1.4 }, size: [18, 9, 6], at: [x, -26, z], rot: [0, x === 0 ? 90 : 0, 0] }),
+        ([x, z]): Solid => ({ kind: 'box', mat: { color: '#D8DCE2', rough: 0.6, density: 1.4 }, size: [18, 9, 6], at: [x, -26, z], rot: [0, x === 0 ? 90 : 0, 0], noCollide: true }),
       ),
     ] satisfies Solid[]
   },

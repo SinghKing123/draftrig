@@ -17,6 +17,7 @@ import '@/styles/credits.css'
 import { useEffect, useMemo, useState } from 'react'
 import { useDoc } from '@/state/doc'
 import { useDrafter } from '@/state/drafter'
+import { useMyParts } from '@/state/myParts'
 import type { Card, ControlSpec, Entry, ProbeSpec } from '@/ai/drafter/entries'
 import { electricalNets, eng, measure, type Reading } from '@/ai/drafter/measure'
 import { getPart } from '@/parts/kernel/registry'
@@ -381,9 +382,69 @@ function Still({ id, shot, preview }: { id: string; shot?: string; preview: Prev
   )
 }
 
+const PORT_NAME: Record<string, string> = {
+  mains: 'mains plug', iec: 'IEC inlet', hdmi: 'HDMI', displayport: 'DisplayPort', 'usb-c': 'USB-C', 'usb-a': 'USB-A',
+  ethernet: 'Ethernet', thunderbolt: 'Thunderbolt', 'dc-in': 'DC in', 'dc-out': 'DC out', pin: 'pin', mount: 'fixing', face: 'mounting face',
+}
+
+/**
+ * A part Drafter made, as it was made, and the offer to keep it.
+ *
+ * The figures are shown because they are the claim: a size, a weight, a
+ * price and a draw that came from the model's memory of the product. Saying
+ * so here, once, beside them, is what stops anyone buying a shelf to fit a
+ * number nobody checked. Keeping it puts it in the library and in front of
+ * Drafter for the next build.
+ */
+function MadeCard({ card }: { card: Extract<Card, { kind: 'made' }> }) {
+  const { spec } = card
+  const kept = useMyParts((s) => s.parts.some((p) => JSON.stringify(p.spec) === JSON.stringify(spec)))
+  const [W, H, D] = spec.size
+  const counts = new Map<string, number>()
+  for (const p of spec.ports ?? []) counts.set(p.type, (counts.get(p.type) ?? 0) + 1)
+  const conns = [...counts].map(([t, n]) => `${n > 1 ? `${n} × ` : ''}${PORT_NAME[t] ?? t}`)
+  const figures = [
+    `${Math.round(W)} × ${Math.round(H)} × ${Math.round(D)} mm`,
+    spec.kg >= 1 ? `${spec.kg.toFixed(1)} kg` : `${Math.round(spec.kg * 1000)} g`,
+    ...(spec.watts ? [`${spec.watts} W`] : []),
+    ...(spec.price ? [`about $${spec.price.toLocaleString('en-US')}`] : []),
+  ]
+  return (
+    <div className="tc-card tc-made">
+      <div className="tc-card-head">
+        <h4>Made for this build</h4>
+        <span className="tc-made-tag">Figures from memory</span>
+      </div>
+      <p className="tc-made-name">{spec.name}</p>
+      {spec.what ? <p className="tc-made-what">{spec.what}</p> : null}
+      <p className="tc-made-figs">{figures.join(' · ')}</p>
+      {conns.length ? <p className="tc-made-figs">{conns.join(', ')}</p> : null}
+      <div className="tc-made-act">
+        {kept ? (
+          <span className="tc-made-kept"><IconCheck size={12} /> In your parts</span>
+        ) : (
+          <button className="btn tc-run" onClick={() => useMyParts.getState().save(spec)}>Save to my parts</button>
+        )}
+        <span className="tc-made-note">Drafter is not working from a datasheet here. Check the real one before you buy to fit it.</span>
+      </div>
+    </div>
+  )
+}
+
 function CardView({
   card, id, onOpenWorkspace, preview,
 }: { card: Card; id: string; onOpenWorkspace?: () => void; preview?: PreviewHost }) {
+  if (card.kind === 'made') return <MadeCard card={card} />
+  if (card.kind === 'diagram') {
+    /* Through an image, never into the page: an SVG drawn as a picture
+       cannot run anything or fetch anything, whatever is written in it. */
+    return (
+      <div className="tc-card tc-diagram">
+        <h4>{card.title}</h4>
+        <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(card.svg)}`} alt={card.title} />
+      </div>
+    )
+  }
   if (card.kind === 'preview') {
     /* In the editor the bench is beside the chat already. */
     if (!preview) return null
@@ -517,7 +578,7 @@ function Line({
       {entry.code === 'signin' ? (
         <span className="dft-note-act">
           <a className="cr-btn cr-btn-go" href="/signin">Sign in</a>
-          <span>Free accounts get 15 credits every month.</span>
+          <span>Free accounts get 100 credits every month.</span>
         </span>
       ) : null}
       {entry.code === 'no_credits' ? (
@@ -544,12 +605,13 @@ function Line({
  * reply is finished they fold to one line you can open.
  */
 type Did = Extract<Entry, { kind: 'did' }>
-type Stage = 'place' | 'wire' | 'change' | 'read' | 'plug' | 'check'
+type Stage = 'design' | 'place' | 'wire' | 'change' | 'read' | 'plug' | 'check'
 
 const stageOf = (text: string): Stage =>
-  text.startsWith('+ ') ? 'place' : text.startsWith('wire ') ? 'wire' : text.startsWith('plug ') ? 'plug' : /^(fit|netlist|simulat|ran |board check)/.test(text) ? 'check' : /^(move |− |unwire|remove)|· \S+ = /.test(text) ? 'change' : 'read'
+  text.startsWith('design ') ? 'design' : text.startsWith('+ ') || text.startsWith('made ') ? 'place' : text.startsWith('wire ') ? 'wire' : text.startsWith('plug ') ? 'plug' : /^(fit|netlist|simulat|ran |board check)/.test(text) ? 'check' : /^(move |− |unwire|remove)|· \S+ = /.test(text) ? 'change' : 'read'
 
 const STAGE: Record<Stage, { doing: string; done: (n: number) => string }> = {
+  design: { doing: 'Setting out the design', done: () => 'Set out the design' },
   place: { doing: 'Placing parts', done: (n) => `Placed ${n} ${n === 1 ? 'part' : 'parts'}` },
   wire: { doing: 'Running wires', done: (n) => `Ran ${n} ${n === 1 ? 'wire' : 'wires'}` },
   change: { doing: 'Changing the build', done: (n) => `Made ${n} ${n === 1 ? 'change' : 'changes'}` },

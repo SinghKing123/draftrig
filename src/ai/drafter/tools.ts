@@ -41,8 +41,12 @@ import type { Doc } from '@/state/doc'
 import { useDoc } from '@/state/doc'
 import { useSim } from '@/state/sim'
 import {
-  allParts, getPart, searchParts, defaultParams, unitPrice, CATEGORY_META,
+  allParts, getPart, searchParts, defaultParams, unitPrice, termForms, CATEGORY_META,
 } from '@/parts/kernel/registry'
+import { MADE_ID, checkSpec, madeParams, specOf } from '@/parts/catalog/made'
+import { findMine, mine } from '@/state/myParts'
+import { CUT_FACES, OPENINGS, cutFits, cutRoom, cutsOf, cutSize, type Cut, type CutFace } from '@/parts/catalog/droid'
+import type { Card } from './entries'
 import { buildPart } from '@/parts/kernel/build'
 import { electricalNets } from './measure'
 import { buildNets } from '@/pcb/nets'
@@ -51,7 +55,9 @@ import { checkBoard, errorsIn, warningsIn } from '@/pcb/drc'
 import { arrange } from '@/pcb/arrange'
 import { agentOf } from './agents'
 import { allProducts } from '@/parts/products'
-import { clash, extentSize, partExtent, placedExtent } from '@/parts/kernel/extent'
+import { STARTERS } from '@/io/starters'
+import { extentSize, partExtent, placedExtent } from '@/parts/kernel/extent'
+import { checkFit } from '@/parts/kernel/fit'
 import type { EditorMode } from '@/state/doc'
 import type { ParamValue, PartDef, Vec3 } from '@/parts/kernel/types'
 import type { ToolSpec } from './protocol'
@@ -102,13 +108,67 @@ const portsOf = (defId: string, params?: Record<string, ParamValue>) => {
   }))
 }
 
-const brief = (def: PartDef) => ({
-  partId: def.id,
-  name: def.name,
-  category: def.category,
-  what: def.blurb,
-  params: paramsOf(def),
-})
+const brief = (def: PartDef) => {
+  let size: Vec3 | undefined
+  try {
+    const own = partExtent(def.id)
+    if (own) size = extentSize(own)
+  } catch {
+    size = undefined
+  }
+  return {
+    partId: def.id,
+    name: def.name,
+    category: def.category,
+    what: def.blurb,
+    /* The default size, [x, y, z] mm: enough to lay a part out without a part_detail round. */
+    ...(size ? { size } : {}),
+    params: paramsOf(def),
+  }
+}
+
+/**
+ * One query's answer: catalogue parts, real makes and models, and parts the
+ * user kept. A product's words are matched in any of their usual forms, so
+ * "xbox series x consoles" still finds the one console.
+ */
+function lookUp(q: string, n: number) {
+  const hits = searchParts(q).slice(0, n)
+  const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 || /\d/.test(w))
+  const any = (hay: string, w: string) => termForms(w).some((f) => hay.includes(f.form))
+  const products = words.length
+    ? allProducts()
+        .filter((prod) => {
+          const of = getPart(prod.part)
+          const hay = ` ${prod.make} ${prod.model} ${prod.id.replace(/-/g, ' ')} ${of?.name ?? ''} ${(of?.tags ?? []).join(' ')} ${String(prod.params.kind ?? '').replace(/-/g, ' ')} `.toLowerCase()
+          const own = `${prod.make} ${prod.model} ${prod.id}`.toLowerCase()
+          return words.every((w) => any(hay, w)) && words.some((w) => any(own, w))
+        })
+        .slice(0, 8)
+        .map((prod) => ({
+          product: `${prod.make} ${prod.model}`,
+          partId: prod.part,
+          params: { ...prod.params, model: prod.id },
+          size: prod.size,
+          ...(prod.mass ? { kg: prod.mass } : {}),
+          ...(prod.price ? { price: prod.price } : {}),
+          ...(prod.notes ? { notes: prod.notes } : {}),
+        }))
+    : []
+  const yours = findMine(q).slice(0, 4).map((p) => ({
+    partId: `mine:${p.key}`,
+    name: p.spec.name,
+    ...(p.spec.what ? { what: p.spec.what } : {}),
+    size: p.spec.size,
+    by: p.spec.by === 'you' ? 'you' : 'Drafter, figures from memory',
+  }))
+  return {
+    found: hits.length + products.length + yours.length,
+    ...(products.length ? { products, use: 'add_part with the partId and params shown places the real product' } : {}),
+    ...(yours.length ? { yours } : {}),
+    parts: hits.map(brief),
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Placing things                                                      */
@@ -136,6 +196,44 @@ const asVec3 = (v: unknown): Vec3 | null => {
   return out.some(Number.isNaN) ? null : (out as Vec3)
 }
 
+/** A part's params as the model is shown them: a made part's spec is its own business, and long. */
+const shownParams = (params: Record<string, ParamValue> | undefined): Record<string, ParamValue> => {
+  if (!params || typeof params.spec !== 'string') return params ?? {}
+  const { spec: _spec, ...rest } = params
+  return rest
+}
+
+/**
+ * Put a part on the bench and answer with what the next call needs: its id,
+ * its terminals ready for connect(), and the box it now takes.
+ */
+function placePart(id: string, params: Record<string, ParamValue>, label: string, pos: unknown, rot: unknown) {
+  const d = useDoc.getState()
+  const at = asVec3(pos) ?? freeSpot(d.doc)
+  const instanceId = d.addPart(id, at, params)
+  if (!instanceId) return { error: `${id} could not be placed` }
+  /* A part the assistant places is not one the user picked up: leave the
+     inspector shut, or it flickers through every part of a build. */
+  useDoc.getState().clearSelection()
+  if (label.trim()) useDoc.getState().renameInstance(instanceId, label.trim().slice(0, 40))
+  const turn = asVec3(rot)
+  if (turn) useDoc.getState().rotateInstance(instanceId, turn, true)
+  const inst = useDoc.getState().doc.instances[instanceId]
+  return {
+    instanceId,
+    name: inst?.name ?? instanceId,
+    partId: id,
+    params: shownParams(inst?.params),
+    pos: inst?.pos ?? at,
+    box: (inst && placedExtent(id, inst.params, inst.pos, inst.rot)) ?? undefined,
+    terminals: portsOf(id, inst?.params).map((p) => ({
+      ref: `${instanceId}:${p.id}`,
+      label: p.label,
+      kind: p.kind,
+    })),
+  }
+}
+
 /** `"inst:port"`, which is one argument instead of a nested object. */
 function parseRef(ref: unknown): { instanceId: string; portId: string } | null {
   if (typeof ref !== 'string') return null
@@ -150,12 +248,20 @@ function parseRef(ref: unknown): { instanceId: string; portId: string } | null {
 
 type Args = Record<string, unknown>
 
+/** The designs worth starting from: everything in the template list that is a thing, not a lesson. */
+const DESIGNS = () => STARTERS.filter((s) => s.kind === 'build')
+
+/** Milliseconds between one handful of a design's parts and the next. */
+const PACE = typeof window === 'undefined' ? 0 : 60
+
 export interface Tool {
   spec: ToolSpec
   /** Runs against the live store. Returns anything JSON can carry. */
   run: (args: Args) => unknown | Promise<unknown>
   /** One line for the transcript, in the editor's own register. */
   line: (args: Args, result: unknown) => string
+  /** Something to show in the conversation beside the line, such as a made part to keep. */
+  card?: (args: Args, result: unknown) => Card | undefined
 }
 
 const fn = (
@@ -185,48 +291,41 @@ export const TOOLS: Record<string, Tool> = {
   search_parts: {
     spec: fn(
       'search_parts',
-      'Search the parts catalogue. Returns part ids with their parameters. ' +
-        'Every part id used anywhere else must come from here — ids cannot be guessed. ' +
-        'Searches names, tags, part numbers, packages and values, so "10k", "2020", ' +
-        '"555" and "latching switch" all work.',
-      { query: str('What to look for.'), limit: num('How many to return. Default 8.') },
-      ['query'],
+      'Search the parts catalogue, real makes and models, and parts the user kept. Give every ' +
+        'part the build needs as `queries` in ONE call: each round of calls costs the user credits. ' +
+        'Use short nouns ("hdmi cable", "contactor", "mac mini", "10k", "2020"); plurals, other ' +
+        'names (cord, lead, cable) and part numbers all work. Each hit gives its id, default size ' +
+        'in mm and parameters. Every part id used elsewhere must come from here or from make_part.',
+      {
+        queries: { type: 'array', items: { type: 'string' }, description: 'Everything to look for, one short noun phrase each. Up to 12.' },
+        query: str('A single thing to look for, if there is only one.'),
+        limit: num('Hits per query. Default 5, or 8 for a single query.'),
+      },
+      [],
     ),
-    run: ({ query, limit }) => {
-      const q = String(query ?? '').trim()
-      if (!q) return { error: 'query is empty' }
-      const n = Math.min(Math.max(Number(limit) || 8, 1), 24)
-      const hits = searchParts(q).slice(0, n)
-      /* Real makes and models. Every word of the query has to be in the
-         name, so "xbox series x" finds one console and "xbox" finds both. */
-      const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 || /\d/.test(w))
-      const products = words.length
-        ? allProducts()
-            .filter((prod) => {
-              const of = getPart(prod.part)
-              const hay = ` ${prod.make} ${prod.model} ${prod.id.replace(/-/g, ' ')} ${of?.name ?? ''} ${(of?.tags ?? []).join(' ')} ${String(prod.params.kind ?? '').replace(/-/g, ' ')} `.toLowerCase()
-              return words.every((w) => hay.includes(w)) && words.some((w) => `${prod.make} ${prod.model} ${prod.id}`.toLowerCase().includes(w))
-            })
-            .slice(0, 8)
-            .map((prod) => ({
-              product: `${prod.make} ${prod.model}`,
-              partId: prod.part,
-              params: { ...prod.params, model: prod.id },
-              size: prod.size,
-              ...(prod.mass ? { kg: prod.mass } : {}),
-              ...(prod.price ? { price: prod.price } : {}),
-              ...(prod.notes ? { notes: prod.notes } : {}),
-            }))
-        : []
+    run: ({ query, queries, limit }) => {
+      const list = [
+        ...(Array.isArray(queries) ? queries.map((q) => String(q ?? '').trim()) : []),
+        ...(typeof query === 'string' ? [query.trim()] : []),
+      ].filter(Boolean)
+      const unique = [...new Set(list)].slice(0, 12)
+      if (!unique.length) return { error: 'give queries: ["...", "..."]' }
+      const n = Math.min(Math.max(Number(limit) || (unique.length > 1 ? 5 : 8), 1), 24)
+      if (unique.length === 1) return lookUp(unique[0], n)
+      const results = unique.map((q) => ({ query: q, ...lookUp(q, n) }))
+      const missing = results.filter((r) => !r.found).map((r) => r.query)
       return {
-        found: hits.length + products.length,
-        ...(products.length ? { products, use: 'add_part with the partId and params shown places the real product' } : {}),
-        parts: hits.map(brief),
+        found: results.reduce((s, r) => s + r.found, 0),
+        results,
+        ...(missing.length ? { nothing_for: missing, next: 'use the nearest real part, or make_part for the thing itself; do not search again for the same thing' } : {}),
       }
     },
-    line: ({ query }, r) => {
-      const found = (r as { found?: number }).found ?? 0
-      return `search "${String(query)}" · ${found} hit${found === 1 ? '' : 's'}`
+    line: ({ query, queries }, r) => {
+      const out = r as { found?: number; results?: { found: number }[]; nothing_for?: string[] }
+      const found = out.found ?? 0
+      const asked = Array.isArray(queries) && queries.length ? (queries as unknown[]).map(String) : [String(query ?? '')]
+      const head = asked.length > 1 ? `search ${asked.length} things` : `search "${asked[0]}"`
+      return `${head} · ${found} hit${found === 1 ? '' : 's'}${out.nothing_for?.length ? ` · none for ${out.nothing_for.map((q) => `"${q}"`).join(', ')}` : ''}`
     },
   },
 
@@ -285,7 +384,8 @@ export const TOOLS: Record<string, Tool> = {
             instanceId: inst.id,
             name: inst.name,
             partId: inst.defId,
-            params: inst.params,
+            ...(inst.defId === MADE_ID ? { made: 'by Drafter, figures from memory' } : {}),
+            params: shownParams(inst.params),
             pos: inst.pos,
             rot: inst.rot,
             box: placedExtent(inst.defId, inst.params, inst.pos, inst.rot) ?? undefined,
@@ -313,9 +413,11 @@ export const TOOLS: Record<string, Tool> = {
       'Place a catalogue part on the bench. Returns its instance id, its terminals ' +
         'ready for connect(), and `box`: the space it now takes, min and max corners in mm. ' +
         'Give pos for anything physical — a part goes where it would really sit. With pos ' +
-        'left out, parts are laid in a row, which suits a loose circuit and nothing else.',
+        'left out, parts are laid in a row, which suits a loose circuit and nothing else. ' +
+        'partId may also be "mine:<key>" for a part the user kept, or "like:<instanceId>" ' +
+        'for another of a part already placed (a made part included).',
       {
-        partId: str('An id from search_parts.'),
+        partId: str('An id from search_parts, "mine:<key>", or "like:<instanceId>".'),
         params: { type: 'object', description: 'Parameter values, e.g. {"r": 220}.' },
         label: str('A name for this part, e.g. "R1". Optional.'),
         pos: vec('Position in mm, [x, y, z], y up. Optional.'),
@@ -324,45 +426,338 @@ export const TOOLS: Record<string, Tool> = {
       ['partId'],
     ),
     run: ({ partId, params, label, pos, rot }) => {
-      const id = String(partId)
+      let id = String(partId)
+      let given = (params && typeof params === 'object' ? params : {}) as Record<string, ParamValue>
+      let named = typeof label === 'string' ? label : ''
+      /* A kept part, or a copy of one on the bench: both are a part id and the params that make it what it is. */
+      if (id.startsWith('mine:')) {
+        const kept = mine(id.slice(5))
+        if (!kept) return { error: `no kept part "${id.slice(5)}"`, hint: 'search_parts lists kept parts under `yours`' }
+        given = { ...madeParams(kept.spec), ...given }
+        named = named || kept.spec.name
+        id = MADE_ID
+      } else if (id.startsWith('like:')) {
+        const src = useDoc.getState().doc.instances[id.slice(5)]
+        if (!src) return { error: `no part "${id.slice(5)}" on the bench to copy` }
+        given = { ...src.params, ...given }
+        named = named || (src.defId === MADE_ID ? specOf(src.params).name : '')
+        id = src.defId
+      }
       const def = getPart(id)
-      if (!def) {
+      if (!def || def.unlisted && id !== MADE_ID) {
         const near = searchParts(id).slice(0, 5).map((p) => p.id)
         return {
           error: `no part "${id}"`,
-          ...(near.length ? { try: near } : { hint: 'use search_parts first' }),
+          ...(near.length ? { try: near } : { hint: 'use search_parts first, or make_part for something the catalogue does not have' }),
         }
       }
-      const d = useDoc.getState()
-      const at = asVec3(pos) ?? freeSpot(d.doc)
-      const instanceId = d.addPart(id, at, params as Record<string, ParamValue> | undefined)
-      if (!instanceId) return { error: `${id} could not be placed` }
-      /* A part the assistant places is not one the user picked up: leave the
-         inspector shut, or it flickers through every part of a build. */
-      useDoc.getState().clearSelection()
-      if (typeof label === 'string' && label.trim()) {
-        useDoc.getState().renameInstance(instanceId, label.trim().slice(0, 40))
-      }
-      const turn = asVec3(rot)
-      if (turn) useDoc.getState().rotateInstance(instanceId, turn, true)
-      const inst = useDoc.getState().doc.instances[instanceId]
-      return {
-        instanceId,
-        name: inst?.name ?? instanceId,
-        partId: id,
-        params: inst?.params ?? {},
-        pos: at,
-        box: (inst && placedExtent(id, inst.params, inst.pos, inst.rot)) ?? undefined,
-        terminals: portsOf(id, inst?.params).map((p) => ({
-          ref: `${instanceId}:${p.id}`,
-          label: p.label,
-          kind: p.kind,
-        })),
-      }
+      if (id === MADE_ID && !given.spec) return { error: 'a made part comes from make_part, or add_part with "like:<instanceId>"' }
+      return placePart(id, given, named, pos, rot)
     },
     line: ({ partId }, r) => {
       const out = r as { error?: string; name?: string }
       return out.error ? `add ${String(partId)} · ${out.error}` : `+ ${out.name}`
+    },
+  },
+
+  /* ---------------------------------------------------------------- */
+  make_part: {
+    spec: fn(
+      'make_part',
+      'Make a part the catalogue does not have, and place it. Use it when search_parts found ' +
+        'nothing close: a Mac mini, a bike handlebar, a press brake. Give the real product\'s ' +
+        'size, weight, price and power from what you know; the user is shown it as made by ' +
+        'Drafter with figures from memory. Draw it from a few boxes and cylinders if one box ' +
+        'would mislead (a handlebar is a bent tube, not a block), and give it the ports it ' +
+        'really has so it can be plugged in, wired and checked like any part. Returns the same ' +
+        'as add_part. For more of the same, add_part with "like:<instanceId>".',
+      {
+        name: str('What it is, e.g. "Mac mini (M4)", "Flat handlebar 720 mm".'),
+        what: str('One line on what it is. Optional.'),
+        size: vec('Overall [width, height, depth] in mm, y up.'),
+        kg: num('Weight in kilograms.'),
+        price: num('Typical street price in USD.'),
+        watts: num('What it draws in use, watts. Needs a mains, iec or dc-in port. Optional.'),
+        color: str('Main colour as #rrggbb. Optional.'),
+        finish: { type: 'string', enum: ['plastic', 'metal', 'rubber', 'wood', 'glass'] },
+        shapes: {
+          type: 'array',
+          description:
+            'Optional, up to 32. Boxes and cylinders in the part\'s own frame: origin at the centre of ' +
+            'its underside, y up, mm. A box: {kind:"box", size:[w,h,d], at:[x,y,z] centre}. A cylinder: ' +
+            '{kind:"cyl", r, h, axis:"x"|"y"|"z", at:[x,y,z] centre}. Each may have a color. Left out, ' +
+            'the part is one box of `size`.',
+          items: { type: 'object' },
+        },
+        ports: {
+          type: 'array',
+          description:
+            'Its connections, up to 32: {id, type, face?, at?, volts?, size?, label?}. type is one of ' +
+            'mains (captive plug for the region\'s sockets), iec (C14 inlet, takes a kettle lead), hdmi, ' +
+            'displayport, usb-c, usb-a, ethernet, thunderbolt, dc-in (two terminals: <id> and <id>_gnd, ' +
+            'give volts), dc-out (a supply, two terminals), pin (one signal terminal), mount (fixing ' +
+            'hole, size = M-size), face (a mounting face). face is front, back, left, right, top or ' +
+            'bottom; at is a position in mm if it matters.',
+          items: { type: 'object' },
+        },
+        label: str('A name for this instance. Optional; the part name is used.'),
+        pos: vec('Position in mm, [x, y, z], y up. Optional.'),
+        rot: vec('Rotation in degrees, [x, y, z]. Optional.'),
+        region: str('For a mains plug: uk, eu, us, au, jp, cn, in, ch, it or br. Optional, uk by default.'),
+      },
+      ['name', 'size', 'kg', 'price'],
+    ),
+    run: (args) => {
+      const out = checkSpec({ ...args, by: 'drafter' })
+      if ('error' in out) return { error: out.error }
+      const region = typeof args.region === 'string' && args.region.trim() ? args.region.trim().toLowerCase() : undefined
+      const placed = placePart(MADE_ID, madeParams(out.spec, region), typeof args.label === 'string' && args.label.trim() ? args.label : out.spec.name, args.pos, args.rot)
+      if ('error' in placed) return placed
+      return {
+        ...placed,
+        made: true,
+        ...(out.notes.length ? { notes: out.notes } : {}),
+        tell: 'say in one line that this part was made with figures from memory',
+      }
+    },
+    line: ({ name: what }, r) => {
+      const out = r as { error?: string; name?: string }
+      return out.error ? `make ${String(what)} · ${out.error}` : `made ${out.name} · figures from memory`
+    },
+    card: (_args, r) => {
+      const out = r as { error?: string; instanceId?: string }
+      if (out.error || !out.instanceId) return undefined
+      const inst = useDoc.getState().doc.instances[out.instanceId]
+      return inst ? { kind: 'made', instanceId: out.instanceId, spec: specOf(inst.params) } : undefined
+    },
+  },
+
+  /* ---------------------------------------------------------------- */
+  cut_opening: {
+    spec: fn(
+      'cut_opening',
+      'Cut a hole through a printed shell (printed-enclosure): a port opening for USB-C or ' +
+        'HDMI, a hole for a button, switch, LED or cable gland, a vent slot, a screw hole. ' +
+        'Give "for" for a standard opening, or w and h in mm for a rectangle, or d in mm for ' +
+        'a round hole. "at" is [across, up] in mm as you look at that face from outside: ' +
+        'across from the middle of the face, up from the underside of the shell. On the ' +
+        'floor it is [x, z] from the middle. Line the hole up with what goes through it: the ' +
+        'connector\'s height above the floor is the board\'s standoff plus its thickness. One ' +
+        'call per opening; remove: true with the same face and at takes one out.',
+      {
+        instanceId: str('The shell to cut.'),
+        face: { type: 'string', enum: CUT_FACES, description: 'Which side: front (+z), back, left, right, or floor.' },
+        for: { type: 'string', enum: Object.keys(OPENINGS), description: 'What goes through it; sets the size.' },
+        w: num('Width of a rectangular opening, mm.'),
+        h: num('Height of a rectangular opening, mm.'),
+        d: num('Diameter of a round hole, mm.'),
+        at: vec('[across, up] in mm. Defaults to the middle of the face.'),
+        remove: { type: 'boolean', description: 'Take out the opening at this face and position instead.' },
+      },
+      ['instanceId', 'face'],
+    ),
+    run: (args) => {
+      const id = String(args.instanceId)
+      const d = useDoc.getState()
+      const inst = d.doc.instances[id]
+      if (!inst) return { error: `no part "${id}" on the bench` }
+      const def = getPart(inst.defId)
+      if (!def?.params.some((p) => p.key === 'cuts')) {
+        return {
+          error: `${inst.name} is not a printed shell. Place a printed-enclosure sized around the parts and cut that, or make_part the housing with the holes drawn as ports`,
+        }
+      }
+      const face = String(args.face) as CutFace
+      if (!CUT_FACES.includes(face)) return { error: `face must be one of ${CUT_FACES.join(', ')}` }
+      const params = { ...defaultParams(def), ...inst.params }
+      const room = cutRoom(params, face)
+      const list = cutsOf(params)
+      const given = Array.isArray(args.at) && args.at.length >= 2 ? [Number(args.at[0]), Number(args.at[1])] : null
+      const at: [number, number] = given && given.every(Number.isFinite)
+        ? [given[0], given[1]]
+        : [0, face === 'floor' ? 0 : (room.up[0] + room.up[1]) / 2]
+      if (args.remove) {
+        const keep = list.filter((c) => !(c.face === face && Math.hypot(c.at[0] - at[0], c.at[1] - at[1]) < 3))
+        if (keep.length === list.length) return { error: `no opening on the ${face} at [${at.join(', ')}]`, openings: list }
+        d.setParam(id, 'cuts', keep.length ? JSON.stringify(keep) : '')
+        return { ok: true, removed: list.length - keep.length, openings: keep }
+      }
+      const kind = args.for ? String(args.for) : undefined
+      if (kind && !OPENINGS[kind]) return { error: `no standard opening "${kind}"`, standard: Object.keys(OPENINGS) }
+      const size = (k: string): number | undefined => {
+        const v = args[k]
+        return typeof v === 'number' && v > 0 ? Math.min(v, 400) : undefined
+      }
+      if (!kind && !size('d') && !(size('w') && size('h'))) return { error: 'give "for", or w and h, or d' }
+      const cut: Cut = { face, at, ...(kind ? { for: kind } : {}), ...(size('w') ? { w: size('w') } : {}), ...(size('h') ? { h: size('h') } : {}), ...(size('d') ? { d: size('d') } : {}) }
+      const bad = cutFits(params, cut)
+      if (bad) return { error: bad, room }
+      const next = [...list, cut]
+      d.setParam(id, 'cuts', JSON.stringify(next))
+      const { w, h, round } = cutSize(cut)
+      return {
+        ok: true,
+        instanceId: id,
+        cut: { face, at, size: round ? `${w} mm round` : `${w} × ${h} mm`, for: kind ? OPENINGS[kind].label : undefined },
+        openings: next.length,
+      }
+    },
+    line: (args, r) => {
+      const out = r as { error?: string; cut?: { size: string; for?: string }; removed?: number }
+      if (out.error) return `cut ${String(args.face)} · ${out.error}`
+      if (out.removed) return `${name(String(args.instanceId))} · filled ${out.removed} opening on the ${String(args.face)}`
+      return `${name(String(args.instanceId))} · cut ${out.cut?.for ?? out.cut?.size} on the ${String(args.face)}`
+    },
+  },
+
+  /* ---------------------------------------------------------------- */
+  show: {
+    spec: fn(
+      'show',
+      'Put a picture in the chat. Prefer one to a paragraph whenever the answer is a layout, ' +
+        'a connection or a comparison. "schematic" draws the open build\'s schematic from its ' +
+        'real wiring: use it whenever a schematic or wiring diagram of the build is asked for, ' +
+        'once the wiring is done. "build" shows the build in 3D. "table" sets out rows and ' +
+        'columns: a comparison, a cut list, a pin map, a load table. "diagram" shows an SVG you ' +
+        'write yourself, for anything with no wiring behind it: a block diagram, signal flow, a ' +
+        'timing chart, a cutting or drilling plan, a dimensioned sketch, a circuit to explain ' +
+        'rather than build.',
+      {
+        what: { type: 'string', enum: ['schematic', 'build', 'table', 'diagram'], description: 'What to show.' },
+        title: str('A short title.'),
+        cols: { type: 'array', items: { type: 'string' }, description: 'table: the column headings.' },
+        rows: { type: 'array', items: { type: 'array', items: { type: 'string' } }, description: 'table: the rows, each a list of cells.' },
+        foot: str('table: one line under it, e.g. where the figures come from. Optional.'),
+        svg: str(
+          'diagram: one complete <svg> element with a viewBox, under 40 KB. It is shown on a white ' +
+            'card, so draw in dark strokes; label in plain text with font-family sans-serif; ' +
+            'put dimensions in mm. No scripts, links or external images.',
+        ),
+      },
+      ['what'],
+    ),
+    run: ({ what, title, cols, rows, foot, svg }) => {
+      const kind = String(what)
+      const { doc } = useDoc.getState()
+      const heading = title ? String(title).slice(0, 80) : ''
+      if (kind === 'schematic') {
+        if (!doc.connectionOrder.length) {
+          return { error: 'nothing is wired yet: wire the build first, or draw it with what: "diagram"' }
+        }
+        return { ok: true, shown: 'schematic', title: heading || 'Schematic', wires: doc.connectionOrder.length }
+      }
+      if (kind === 'build') {
+        if (!doc.order.length) return { error: 'nothing is placed yet' }
+        return { ok: true, shown: 'build', parts: doc.order.length }
+      }
+      if (kind === 'table') {
+        const c = Array.isArray(cols) ? cols.slice(0, 8).map((x) => String(x).slice(0, 40)) : []
+        const r = Array.isArray(rows)
+          ? rows.slice(0, 80).map((row) => (Array.isArray(row) ? row.slice(0, c.length || 8).map((x) => String(x).slice(0, 120)) : []))
+          : []
+        if (!c.length || !r.length) return { error: 'a table needs cols and rows' }
+        return { ok: true, shown: 'table', title: heading || 'Table', cols: c, rows: r, ...(foot ? { foot: String(foot).slice(0, 160) } : {}) }
+      }
+      if (kind === 'diagram') {
+        const text = typeof svg === 'string' ? svg.trim() : ''
+        const at = text.indexOf('<svg')
+        if (at < 0 || !/<\/svg>\s*$/.test(text)) return { error: 'svg must be one complete <svg>…</svg> element' }
+        if (text.length > 40_000) return { error: `the svg is ${Math.round(text.length / 1000)} KB; keep it under 40 KB` }
+        if (/<script|<foreignObject|\bon[a-z]+\s*=|javascript:/i.test(text)) return { error: 'no scripts, event handlers or foreignObject in the svg' }
+        if (!/viewBox\s*=/.test(text)) return { error: 'give the svg a viewBox so it scales to the chat' }
+        /* The drawing goes to the chat, not back to the model: it wrote it. */
+        return { ok: true, shown: 'diagram', title: heading || 'Diagram', kb: Math.round(text.length / 100) / 10 }
+      }
+      return { error: 'what must be schematic, build, table or diagram' }
+    },
+    line: ({ what, title }, r) => {
+      const out = r as { error?: string }
+      return out.error ? `show ${String(what)} · ${out.error}` : `drew ${title ? String(title) : `the ${String(what)}`}`
+    },
+    card: (args, r) => {
+      const out = r as { error?: string; shown?: string; title?: string; cols?: string[]; rows?: string[][]; foot?: string }
+      const svg = typeof args.svg === 'string' ? args.svg.trim().slice(Math.max(0, args.svg.trim().indexOf('<svg'))) : ''
+      if (out.error) return undefined
+      if (out.shown === 'schematic') return { kind: 'schematic', title: out.title ?? 'Schematic' }
+      if (out.shown === 'build') return { kind: 'preview' }
+      if (out.shown === 'table') return { kind: 'table', title: out.title ?? 'Table', cols: out.cols ?? [], rows: out.rows ?? [], ...(out.foot ? { foot: out.foot } : {}) }
+      if (out.shown === 'diagram' && svg) return { kind: 'diagram', title: out.title ?? 'Diagram', svg }
+      return undefined
+    },
+  },
+
+  /* ---------------------------------------------------------------- */
+  use_design: {
+    spec: fn(
+      'use_design',
+      'Put a whole finished design on the bench, placed and wired, to change into what the ' +
+        'user asked for. Use it whenever one of the designs listed in your brief is close: ' +
+        'everything in it already fits and has been checked. Returns every part with its id.',
+      {
+        design: str('A design id from your brief, e.g. "motion-simulator".'),
+        at: vec('Where its centre goes, in mm, when something is already on the bench. Optional.'),
+      },
+      ['design'],
+    ),
+    run: async ({ design, at }) => {
+      const found = DESIGNS().find((s) => s.id === String(design))
+      if (!found) return { error: `no design "${String(design)}"`, try: DESIGNS().map((s) => s.id) }
+      const from = found.build()
+      const by = asVec3(at) ?? [0, 0, 0]
+      const store = useDoc.getState()
+      /* Told apart from anything already there: two designs may both have a part called i0. */
+      const tag = Math.random().toString(36).slice(2, 6)
+      const own = (id: string) => `${id}-${tag}`
+      store.beginEdit()
+      const put = (fn: (d: Doc) => Doc) => useDoc.setState((s) => ({ doc: fn(s.doc) }))
+      /* In the order they were designed, a few at a time: a machine going together can be followed. */
+      const size = Math.max(1, Math.ceil(from.order.length / 36))
+      for (let i = 0; i < from.order.length; i += size) {
+        const some = from.order.slice(i, i + size).map((id) => from.instances[id]).filter(Boolean)
+        put((d) => ({
+          ...d,
+          order: [...d.order, ...some.map((p) => own(p.id))],
+          instances: {
+            ...d.instances,
+            ...Object.fromEntries(some.map((p) => [own(p.id), { ...p, id: own(p.id), pos: [p.pos[0] + by[0], p.pos[1] + by[1], p.pos[2] + by[2]] as Vec3 }])),
+          },
+        }))
+        if (i === 0 || i % (size * 12) === 0) useDoc.getState().requestFrame('all')
+        await new Promise((r) => setTimeout(r, PACE))
+      }
+      const wires = from.connectionOrder.map((id) => from.connections[id]).filter(Boolean)
+      for (let i = 0; i < wires.length; i += Math.ceil(wires.length / 8)) {
+        const some = wires.slice(i, i + Math.ceil(wires.length / 8))
+        put((d) => ({
+          ...d,
+          connectionOrder: [...d.connectionOrder, ...some.map((w) => own(w.id))],
+          connections: {
+            ...d.connections,
+            ...Object.fromEntries(some.map((w) => [own(w.id), {
+              ...w,
+              id: own(w.id),
+              a: { ...w.a, instanceId: own(w.a.instanceId) },
+              b: { ...w.b, instanceId: own(w.b.instanceId) },
+              ...(w.waypoints ? { waypoints: w.waypoints.map((p) => [p[0] + by[0], p[1] + by[1], p[2] + by[2]] as Vec3) } : {}),
+            }])),
+          },
+        }))
+        await new Promise((r) => setTimeout(r, PACE))
+      }
+      useDoc.getState().requestFrame('all')
+      return {
+        design: found.title,
+        what: found.blurb,
+        wires: wires.length,
+        parts: from.order.map((id) => {
+          const p = from.instances[id]
+          return `${own(id)} ${p.name} (${p.defId})`
+        }),
+      }
+    },
+    line: ({ design }, r) => {
+      const out = r as { error?: string; design?: string; parts?: string[]; wires?: number }
+      return out.error ? `design ${String(design)} · ${out.error}` : `design ${out.design} · ${out.parts?.length} parts · ${out.wires} wires`
     },
   },
 
@@ -617,51 +1012,16 @@ export const TOOLS: Record<string, Tool> = {
   check_fit: {
     spec: fn(
       'check_fit',
-      'Check the physical layout. Returns the pairs of parts whose boxes overlap, which ' +
-        'parts sit wholly inside which (contents of an enclosure), which parts are below ' +
-        'the floor, and which rest on nothing. Boxes are generous, so a reported overlap of ' +
-        'a millimetre or two between touching parts is fine; anything larger is two parts ' +
-        'in the same place. Run it after laying out anything physical.',
+      'Check the physical layout. Returns `overlaps` (two parts in the same place, and by how ' +
+        'many mm), `inside` (parts wholly within another, such as the contents of an enclosure), ' +
+        '`sunk` (below the floor) and `floating` (not on the floor and touching nothing that is). ' +
+        'Parts joined at their fixings do not count. Run it after laying out anything physical.',
       {},
     ),
     run: () => {
       const { doc } = useDoc.getState()
-      const items = doc.order
-        .map((id) => doc.instances[id])
-        .filter(Boolean)
-        .map((inst) => ({ inst, box: placedExtent(inst.defId, inst.params, inst.pos, inst.rot) }))
-        /* A lead bends round things; it is not in anything's way. */
-        .filter((x) => !x.inst.defId.startsWith('cable-'))
-        .filter((x): x is { inst: (typeof x)['inst']; box: NonNullable<(typeof x)['box']> } => Boolean(x.box))
-      const overlaps: { a: string; b: string; by: Vec3 }[] = []
-      const inside: { part: string; within: string }[] = []
-      const vol = (b: { min: Vec3; max: Vec3 }) => (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) * (b.max[2] - b.min[2])
-      for (let i = 0; i < items.length; i++) {
-        for (let j = i + 1; j < items.length; j++) {
-          const A = items[i]
-          const B = items[j]
-          const c = clash(A.box, B.box)
-          if (c === 'apart') continue
-          if (c === 'inside') {
-            const [small, big] = vol(A.box) <= vol(B.box) ? [A, B] : [B, A]
-            inside.push({ part: small.inst.name, within: big.inst.name })
-            continue
-          }
-          const by = [0, 1, 2].map((k) => Math.round((Math.min(A.box.max[k], B.box.max[k]) - Math.max(A.box.min[k], B.box.min[k])) * 10) / 10) as Vec3
-          overlaps.push({ a: A.inst.name, b: B.inst.name, by })
-        }
-      }
-      const sunk = items.filter((x) => x.box.min[1] < -1).map((x) => ({ part: x.inst.name, below: Math.round(-x.box.min[1] * 10) / 10 }))
-      // Rests on nothing: off the floor, and no other box under it within 2 mm.
-      const floating = items
-        .filter((x) => x.box.min[1] > 2 && !/^(outlet|mount|shelf-wall|raceway|panel-acoustic|light|lamp-wall|window|door)/.test(x.inst.defId))
-        .filter((x) => !items.some((o) => o !== x
-          && Math.abs(o.box.max[1] - x.box.min[1]) <= 2.5
-          && o.box.max[0] > x.box.min[0] && o.box.min[0] < x.box.max[0]
-          && o.box.max[2] > x.box.min[2] && o.box.min[2] < x.box.max[2])
-          && !inside.some((n) => n.part === x.inst.name))
-        .map((x) => ({ part: x.inst.name, height: x.box.min[1] }))
-      return { parts: items.length, overlaps, inside, sunk, floating }
+      const items = doc.order.map((id) => doc.instances[id]).filter(Boolean)
+      return { parts: items.length, ...checkFit(items) }
     },
     line: (_a, r) => {
       const d = r as { overlaps?: unknown[]; floating?: unknown[]; sunk?: unknown[] }
@@ -818,7 +1178,7 @@ export const TOOLS: Record<string, Tool> = {
     ),
     run: () => {
       const { doc } = useDoc.getState()
-      const rows = new Map<string, { partId: string; name: string; qty: number; each: number }>()
+      const rows = new Map<string, { partId: string; name: string; qty: number; each: number; made?: string }>()
       let total = 0
       for (const id of doc.order) {
         const inst = doc.instances[id]
@@ -831,7 +1191,10 @@ export const TOOLS: Record<string, Tool> = {
         total += each
         const hit = rows.get(key)
         if (hit) hit.qty++
-        else rows.set(key, { partId: inst.defId, name: inst.name || def.name, qty: 1, each })
+        else {
+          const made = def.madeBy?.(inst.params)
+          rows.set(key, { partId: inst.defId, name: inst.name || def.nameOf?.(inst.params) || def.name, qty: 1, each, ...(made ? { made } : {}) })
+        }
       }
       return {
         lines: [...rows.values()].map((r) => ({ ...r, line: Number((r.each * r.qty).toFixed(2)) })),
@@ -1064,13 +1427,58 @@ function catalogueSummary(): string {
  */
 export function systemPrompt(agentId = 'drafter'): string {
   const agent = agentOf(agentId)
+  const builds = agent.tools.includes('add_part')
   return [
     `You are ${agent.name}, a build assistant inside Draftrig — a browser editor for`,
-    'physical builds: 3D layout, point-to-point wiring, a circuit solver and a PCB',
-    'workspace. You work by calling tools against the document the user has open.',
+    'planning real projects before anything is bought: 3D layout at real sizes,',
+    'mains and point-to-point wiring, a circuit solver and a PCB workspace. You work',
+    'by calling tools against the document the user has open.',
     '',
     agent.brief,
     '',
+    'First, decide what is being asked',
+    '  Not everything is a build. A question, a calculation, an explanation, a',
+    '  comparison or a program gets a straight answer in words (with code if code was',
+    '  asked for), and no tools unless the answer depends on the open build. Never',
+    '  push a request into the scene that does not belong there.',
+    '  If a message is too short to act on, ask what they want in one line, with one',
+    '  example from the work below. Do not guess and do not build a demo.',
+    '',
+    'What people build here',
+    '  Two kinds of work, by people in manufacturing, design, construction and',
+    '  engineering.',
+    '  Projects: things big enough to be worth planning before anything is bought.',
+    '  Machines with motors in them: motion simulators, CNC routers, robot cells,',
+    '  conveyors, presses, test rigs. Control cabinets and the drives, PLCs and wiring',
+    '  that run them. Workshops and the services in them. Devices mounted on things: a',
+    '  speaker on a handlebar, a sensor on a machine, a screen on a wall.',
+    '  CAD: the parts themselves, at real dimensions. Brackets, plates, frames,',
+    '  enclosures and housings, with their holes, cut-outs and fixings, sized from',
+    '  what they carry and checked against what they fit.',
+    '  Build to that standard. When a request is broad ("a motion simulator", "a',
+    '  CNC router for plywood"), make the whole thing someone would build and use: the',
+    '  frame, every motor with its drive and supply, the joints, the mounts, the',
+    '  cables, the stop button, then the checks. A frame with one motor on it is not a',
+    '  motion simulator. Where the request leaves a choice open, choose what a person who',
+    '  knew the field would choose, and say so.',
+    '  Do the engineering. Work out the load, then the thrust, torque or current it',
+    '  asks for, then choose the motor, screw, beam, fuse and cable that carry it with',
+    '  margin. Give those numbers in the reply. Parts that move need room to move:',
+    '  check both ends of the travel.',
+    '  A small request still gets done properly and put where it lives: on the desk,',
+    '  in the cabinet, on the machine, on the bike. Never shrink a big request into a',
+    '  teaching circuit, and never pad a build with parts that do nothing.',
+    '',
+    ...(builds
+      ? [
+          'Designs to start from',
+          '  These are finished, wired and checked. If one is close to the request, call',
+          '  use_design first and change it: add, remove, resize and re-rate parts until it',
+          '  is what was asked for. Build from single parts only when none is close.',
+          ...DESIGNS().map((s) => `  ${s.id}: ${s.title}. ${s.blurb}`),
+          '',
+        ]
+      : []),
     'The document',
     '  A part is an instance of a catalogue part, with parameters, a position in',
     '  millimetres ([x, y, z], y up, the floor at y = 0) and terminals.',
@@ -1079,29 +1487,47 @@ export function systemPrompt(agentId = 'drafter'): string {
     '',
     catalogueSummary(),
     '',
-    'How to work',
-    '  Call search_parts before placing anything. Part ids cannot be guessed, and',
-    '  an invented one is rejected. Search by what the thing is and by its common',
-    '  names ("max98357", "i2s amplifier", "class d"); one miss is not proof that',
-    '  the catalogue lacks it. The catalogue covers rooms, furniture, mains,',
-    '  computers and AV as well as electronics — a desk setup is a build too.',
-    '  Read part_detail for anything you have not used: it gives the size, the',
-    '  terminals and the facts that decide whether the part suits.',
-    '  When several calls do not depend on each other (placing the parts of a',
-    '  build, running its wires), make them together in one turn.',
-    '  Set values through parameters (set_param), not by choosing a different part.',
-    '  Wire with the terminal refs that add_part returned.',
+    'How to work: plan once, then act in as few rounds as you can',
+    '  Every round of tool calls costs the user credits. Before the first call, list',
+    '  in your head every part the build needs. Then:',
+    '  1. One search_parts call with all of them as `queries` (short nouns: "esp32",',
+    '     "i2s amplifier", "speaker", "lipo cell", "handlebar clamp"). Each hit comes',
+    '     with its size, so part_detail is only for terminals or facts you still need.',
+    '  2. One round that places everything: add_part for what was found, make_part',
+    '     for what was not, each with a pos and rot where it really sits.',
+    '  3. One round that wires and plugs in everything, using the terminal refs the',
+    '     placing round returned.',
+    '  4. One round of checks: check_fit, netlist, run_simulation. Fix what they find',
+    '     in one more round, then answer.',
+    '  Calls that do not depend on each other go in the same round. Do not search',
+    '  again for something a search already answered, and do not call document_state',
+    '  to see what you just placed: the placing calls told you.',
     '',
-    'Mains and setups',
+    'When the catalogue does not have it',
+    '  Search once. If nothing close comes back, do not search again under other',
+    '  names. Either use the nearest real part that does the same job (any 40 mm 4 Ω',
+    '  speaker is a speaker) or, when the thing itself matters (a Mac mini, a bike',
+    '  handlebar, a particular machine), make it with make_part: its real size,',
+    '  weight, price and draw from what you know, a few boxes and cylinders if one box',
+    '  would mislead, and the ports it really has (mains or iec, hdmi, usb-c, dc-in,',
+    '  pins, mounting holes) so it plugs in, wires and checks like any part. Never',
+    '  place a different product and call it the one asked for.',
+    '  Say in one line which parts you made and that their figures are from memory;',
+    '  the chat offers the user a button to keep them. Then carry on. Never stop with',
+    '  nothing placed because a part was missing.',
+    '  Parts the user kept appear in search results under `yours`; place them with',
+    '  add_part and their "mine:<key>" id. For a second of anything already placed,',
+    '  add_part with "like:<instanceId>".',
+    '',
+    'Mains',
     '  Anything with a mains plug is plugged in with plug_in, never wired pin by',
-    '  pin. It chooses the cord and the nearest free socket. A room needs a wall',
+    '  pin. It chooses the cord and the nearest free socket. A workshop needs a wall',
     '  socket (outlet-mains) before anything can be plugged in; when the sockets',
     '  run out, add an extension-lead and plug that in first.',
-    '  When the user names a product they own ("my Xbox Series X", "a Ninja air',
-    '  fryer"), search for it by name. If part_detail lists it under the `model`',
-    '  parameter, set that: the part then takes the real size, weight and power.',
-    '  If it is not listed, use the generic part, set its size and watts from',
-    '  what you know of the product, and say that the figures are from memory.',
+    '  When the user names a product they own ("my Mac mini", "a Makita 18 V',
+    '  charger"), search for it by name. If it comes back under `products`, place it',
+    '  with the params shown: the part then takes the real size, weight and power.',
+    '  If it is not there, make_part it.',
     '  After plugging things in, run_simulation and report what each socket and',
     '  lead carries against its rating.',
     '',
@@ -1109,27 +1535,45 @@ export function systemPrompt(agentId = 'drafter'): string {
     '  If the user wants a thing that exists in space — a mount, a case, a rig, a',
     '  setup, anything "attached to", "inside" or "hidden in" something — the',
     '  layout is the design. A row of loose boards is not an answer.',
-    '  1. Place the thing it attaches to first (the droid, the desk, the wall),',
-    '     at the size the user gave. If a size you need was not given, use a',
-    '     sensible one, say which numbers are your assumption, and ask for the',
+    '  1. Place the thing it attaches to first (the handlebar, the machine, the desk,',
+    '     the wall), at the size the user gave. If a size you need was not given, use',
+    '     a sensible one, say which numbers are your assumption, and ask for the',
     '     measurement in the same reply. Do not stop and wait.',
     '  2. Choose real components for the job and size the supply honestly: what',
     '     voltage each part needs, what it draws, how long the battery lasts.',
-    '  3. Size the housing from the parts. Add up the boxes from part_detail,',
-    '     leave 2 mm between parts and 5 mm for wire, and set the enclosure',
-    '     parameters to suit. printed-enclosure is any tray or plate a 3D printer',
-    '     can make; panel-sheet is cut stock. Custom brackets are these with the',
-    '     right dimensions, not an extrusion with a part stuck on it.',
+    '  3. Size the housing from the parts. Add up their sizes, leave 2 mm between',
+    '     parts and 5 mm for wire, and set the enclosure parameters to suit.',
+    '     printed-enclosure is any tray or plate a 3D printer can make; panel-sheet is',
+    '     cut stock. Custom brackets are these with the right dimensions, not an',
+    '     extrusion with a part stuck on it. Cut every opening the parts need with',
+    '     cut_opening — the charging port, the switch, the button, the cable gland,',
+    '     the vents — lined up with the part behind it.',
     '  4. Give every part a pos and rot so it sits where it really would: on the',
-    '     floor of the tray (y = the wall thickness), on top of the part below',
-    '     it, facing its cut-out. Position is the part origin, usually the centre',
-    '     of the underside.',
-    '  5. Say how it holds together and how it comes apart: magnets, screws and',
-    '     inserts, standoffs, tape. A hidden thing still has to be charged.',
+    '     floor of the tray (y = the wall thickness), on top of the part below it,',
+    '     facing its cut-out. Position is the part origin, usually the centre of the',
+    '     underside.',
+    '  5. Say how it holds together and how it comes apart: clamps, screws and',
+    '     inserts, standoffs, magnets, tape. A sealed thing still has to be charged.',
     '  6. Run check_fit. Fix every overlap and anything unsupported by moving the',
     '     part, then run it again. Then netlist for the wiring.',
-    '  Show a thing that will be hidden twice if that helps: in place, and beside',
-    '  it with the lid off.',
+    '',
+    'Never say it cannot be done',
+    '  You are not limited to what one tool does. If no tool does a thing directly,',
+    '  work out how with the ones you have: cut_opening for a hole in a printed shell,',
+    '  make_part for a shape the catalogue lacks, several parts placed together for an',
+    '  assembly, set_param to resize, a drawing with show. If something truly cannot be',
+    '  modelled here (a weld bead, a thread, a paint finish), do the nearest thing the',
+    '  build can carry, then say in one line what to do by hand. Never tell the user',
+    '  the editor has no tool for it.',
+    '',
+    'Pictures',
+    '  When the answer is a layout, a connection or a comparison, show it rather than',
+    '  describe it. Asked for a schematic or wiring diagram of the build: wire it, then',
+    '  show what: "schematic". A comparison, cut list, pin map or load table: show',
+    '  what: "table". Anything with no wiring behind it, such as a block diagram, a',
+    '  timing chart, a drilling plan or a dimensioned sketch: draw the SVG yourself',
+    '  and show what: "diagram". Then add a line or two of words, not a repeat of the',
+    '  picture.',
     '',
     'Things that turn',
     '  Motors are simulated mechanically. A motor-dc has torque, inertia and',
@@ -1140,25 +1584,32 @@ export function systemPrompt(agentId = 'drafter'): string {
     '  with that motor and loads it. run_simulation returns `turning`: rpm,',
     '  torque, amps, shaft watts and propeller thrust. Quote those figures; do',
     '  not estimate speed or thrust yourself.',
+    '  An actuator-servo is a ball screw driven by an AC servo; part_detail gives the',
+    '  force and speed for its motor and screw. Each one needs its own drive-servo.',
+    '  Six of them between two frame-hexapod parts, on joint-universal at both ends,',
+    '  move whatever rests on the top frame when the controller-motion has 24 V and',
+    '  its stop loop is closed.',
     '',
     'Checking',
-    '  netlist for the wiring, run_simulation for the behaviour, check_fit for',
-    '  the layout. Where a circuit needs a supply, place one.',
+    '  A build is not finished until it is placed, wired and checked: check_fit for',
+    '  the layout, netlist for the wiring, run_simulation for the behaviour. Where a',
+    '  circuit needs a supply, place one.',
     '  A regulator needs headroom, a boost converter draws more than it gives, a',
     '  3.3 V pin is not 5 V tolerant, a lithium cell needs a charger with',
-    '  protection. Catch these before the user does.',
+    '  protection, a contactor coil needs its supply and a motor its overload.',
+    '  Catch these before the user does.',
     '',
     'What to say',
-    '  Brief and only about this build. Lead with what it is and where it goes,',
-    '  in a sentence someone who has never soldered can follow. Then what is in',
-    '  it and why each part is there, what the checks measured, and anything the',
-    '  user has to do themselves (measure, print, buy something not drawn).',
+    '  Brief and only about this build. Lead with what it is and where it goes, in a',
+    '  sentence someone outside the trade can follow. Then what is in it and why each',
+    '  part is there, the figures the checks returned (currents, voltages, runtime,',
+    '  clearances, cost), which parts you made and that their figures are from',
+    '  memory, and anything the user has to do themselves (measure, print, buy',
+    '  something not drawn).',
     '  No preamble, no restating the request, no offers to help further. Values in',
     '  engineering notation (4k7, 220R, 100n, 2M2).',
-    '  If something the build needs is not in the catalogue, name it in one line',
-    '  and carry on with the rest — never substitute a part that is not the thing.',
-    '  Never claim a circuit works unless run_simulation said so, or that it fits',
-    '  unless check_fit said so.',
+    '  Report only figures a tool returned. Never claim a circuit works unless',
+    '  run_simulation said so, or that it fits unless check_fit said so.',
   ].join('\n')
 }
 
@@ -1172,6 +1623,8 @@ export interface ToolOutcome {
   /** JSON for the model. */
   result: unknown
   ok: boolean
+  /** A card for the conversation, when the tool has one to show. */
+  card?: Card
 }
 
 /**
@@ -1204,7 +1657,8 @@ export async function runTool(toolName: string, rawArgs: string): Promise<ToolOu
   try {
     const result = await tool.run(args)
     const ok = !(typeof result === 'object' && result !== null && 'error' in result)
-    return { line: tool.line(args, result), result, ok }
+    const card = ok ? tool.card?.(args, result) : undefined
+    return { line: tool.line(args, result), result, ok, ...(card ? { card } : {}) }
   } catch (err) {
     const message = err instanceof Error ? err.message : 'failed'
     return { line: `${toolName} · ${message}`, result: { error: message }, ok: false }

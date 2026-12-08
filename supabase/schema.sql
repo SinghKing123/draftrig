@@ -177,11 +177,13 @@ create table if not exists public.drafter_plans (
   period  text not null check (period in ('day', 'month'))
 );
 
+-- 'admin' is never sold: it is given by hand, as a subscriptions row with no
+-- end date, to the people who run the site.
 insert into public.drafter_plans (plan, credits, period) values
-  ('free', 15, 'month'),
-  ('pro', 500, 'month')
-on conflict (plan) do update set credits = excluded.credits, period = excluded.period
-on conflict (plan) do nothing;
+  ('free', 100, 'month'),
+  ('pro', 500, 'month'),
+  ('admin', 999999, 'month')
+on conflict (plan) do update set credits = excluded.credits, period = excluded.period;
 
 alter table public.drafter_plans enable row level security;
 
@@ -280,11 +282,11 @@ declare
   today   date := (now() at time zone 'utc')::date;
 begin
   -- Pro lasts as long as Stripe says it is paid for, with three days'
-  -- grace for a webhook that arrives late.
+  -- grace for a webhook that arrives late. Admin rows have no end date.
   select s.plan into p
     from subscriptions s
    where s.owner = p_owner
-     and s.plan = 'pro'
+     and s.plan in ('pro', 'admin')
      and (s.current_period_end is null or s.current_period_end > now() - interval '3 days');
   p := coalesce(p, 'free');
 

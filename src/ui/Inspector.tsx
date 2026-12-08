@@ -442,8 +442,9 @@ export function Inspector() {
       <div className="insp-title">
         <input value={inst.name} spellCheck={false} onChange={(e) => renameInstance(inst.id, e.target.value)} />
         <div className="insp-sub">
-          <span className="tag">{def.name}</span>
+          <span className="tag">{def.nameOf?.(inst.params) ?? def.name}</span>
           {def.doc?.mpn && <span className="tag">{def.doc.mpn}</span>}
+          {def.madeBy?.(inst.params) && <span className="tag tag-made" title="Size, weight, price and power are the assistant's memory of the product, not checked data. Measure the real one and correct them below.">{def.madeBy(inst.params)}</span>}
           {running && <span className="live-badge"><IconZap size={9} /> live</span>}
         </div>
       </div>

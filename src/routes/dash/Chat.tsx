@@ -37,7 +37,7 @@ const EMPTY: Entry[] = []
 const AGENT_ICON = { drafter: IconPencil, board: IconBoard, firmware: IconChip, buyer: IconBox } as const
 
 /** Templates offered on the empty page: one of each kind of thing. */
-const SHELF = ['quadcopter', 'studio-desk', 'esp-weather', 'arcade']
+const SHELF = ['motion-simulator', 'cnc-router', 'quadcopter', 'home-theatre']
 
 /* ------------------------------------------------------------------ */
 /* A menu that closes itself                                            */

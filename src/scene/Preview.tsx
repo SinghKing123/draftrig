@@ -14,11 +14,12 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Grid, OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { PartObject } from './PartObject'
 import { Wires } from './Wires'
+import { MotionRig } from './MotionRig'
 import { Solder } from './Solder'
 import { PortIndexProvider } from './portIndex'
 import { Lights, StudioEnvironment } from './Render'
@@ -39,10 +40,40 @@ const DIR: Record<PreviewView, THREE.Vector3> = {
 }
 
 
-/** Puts the whole build in frame, from the chosen side. */
+/**
+ * Puts the whole build in frame, from the chosen side.
+ *
+ * Choosing a side goes straight there. A build that grows is followed: the
+ * camera draws back as parts land, instead of jumping at every one.
+ */
 function Fit({ view, controls }: { view: PreviewView; controls: React.MutableRefObject<OrbitControlsImpl | null> }) {
   const { camera, size, invalidate } = useThree()
   const parts = useDoc((s) => s.doc.order.length)
+  const shown = useRef<PreviewView | null>(null)
+  const goal = useRef<{ centre: THREE.Vector3; dist: number } | null>(null)
+
+  useFrame((_, delta) => {
+    const c = controls.current
+    const g = goal.current
+    if (!g || !c) return
+    const k = 1 - Math.exp(-Math.min(delta, 0.05) * 4.5)
+    const arm = camera.position.clone().sub(c.target)
+    const dist = arm.length() + (g.dist - arm.length()) * k
+    c.target.lerp(g.centre, k)
+    camera.position.copy(c.target).addScaledVector(arm.normalize(), dist)
+    if (Math.abs(dist - g.dist) < g.dist * 0.002) goal.current = null
+  })
+
+  /* Taking hold of the view ends any move the camera was making. */
+  useEffect(() => {
+    const c = controls.current
+    if (!c) return
+    const stop = (): void => {
+      goal.current = null
+    }
+    c.addEventListener('start', stop)
+    return () => c.removeEventListener('start', stop)
+  }, [controls])
 
   useEffect(() => {
     /* Hidden behind another tab: there is no picture to frame. */
@@ -71,13 +102,20 @@ function Fit({ view, controls }: { view: PreviewView; controls: React.MutableRef
         const depth = v.dot(dir)
         dist = Math.max(dist, depth + Math.abs(v.dot(right)) / tanH, depth + Math.abs(v.dot(up)) / tanV)
       }
-      dist = Math.max(dist * 1.18, 40)
+      dist = Math.max(dist * 1.04, 40)
     }
-    cam.position.copy(centre).addScaledVector(DIR[view], dist)
     cam.near = Math.max(dist / 400, 1)
     cam.far = dist * 40
     cam.updateProjectionMatrix()
     const c = controls.current
+    if (c && shown.current === view && cam.position.distanceTo(c.target) > 1) {
+      goal.current = { centre, dist }
+      invalidate()
+      return
+    }
+    shown.current = box.isEmpty() ? null : view
+    goal.current = null
+    cam.position.copy(centre).addScaledVector(DIR[view], dist)
     if (c) {
       c.target.copy(centre)
       c.update()
@@ -194,6 +232,7 @@ function Scene({ view, light }: { view: PreviewView; light: boolean }) {
         ),
       )}
       <Wires />
+      <MotionRig />
       <Solder />
       <Fit view={view} controls={controls} />
       <OrbitControls
@@ -202,7 +241,7 @@ function Scene({ view, light }: { view: PreviewView; light: boolean }) {
         enableDamping
         dampingFactor={0.12}
         autoRotate={turning && view === '3d' && !selection.length}
-        autoRotateSpeed={0.7}
+        autoRotateSpeed={-0.7}
         onStart={() => setTurning(false)}
       />
     </>

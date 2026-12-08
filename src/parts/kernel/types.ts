@@ -160,7 +160,11 @@ export type Solid =
    * is and how big it is. `screen` names the framebuffer the owning part's
    * behaviour writes into.
    */
-  | (SolidBase & { kind: 'screen'; size: Vec2; screen: string })
+  | (SolidBase & {
+      kind: 'screen'; size: Vec2; screen: string
+      /** A picture it always shows, in place of one a behaviour writes. `fold` is degrees round from straight ahead. */
+      picture?: { show: 'race'; fold: number }
+    })
   /** Nested group so generators can compose sub-assemblies. */
   | (SolidBase & { kind: 'group'; children: Solid[] })
 
@@ -550,6 +554,24 @@ export interface PartDef {
   price?: (p: Params) => number
   /** Extra derived readouts shown in the inspector. */
   readouts?: (p: Params) => { label: string; value: string }[]
+  /**
+   * The name of what this configuration is, where one part stands for many
+   * things. A part Drafter made is one definition carrying its own spec in
+   * its params, and "Made part" on every line of a parts list would say
+   * nothing about which one.
+   */
+  nameOf?: (p: Params) => string
+  /**
+   * Who vouches for the figures, when it is not the catalogue.
+   *
+   * Set for a part Drafter made on the spot: its size, weight, price and
+   * draw are what the model remembers of the product, not data anyone has
+   * checked. The inspector and the parts list show this beside the name so
+   * nobody orders against it thinking otherwise.
+   */
+  madeBy?: (p: Params) => string | undefined
+  /** Kept out of the library and search: reached only through a tool. */
+  unlisted?: boolean
 }
 
 /* ------------------------------------------------------------------ */

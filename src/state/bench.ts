@@ -23,7 +23,7 @@ interface BenchState {
 
 export const useBench = create<BenchState>((set, get) => ({
   tab: 'build',
-  outline: true,
+  outline: false,
   offer: null,
   setTab: (tab) => set({ tab }),
   toggleOutline: () => set({ outline: !get().outline }),

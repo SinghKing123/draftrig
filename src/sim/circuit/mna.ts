@@ -51,6 +51,11 @@ export interface StepResult {
   branch: Float64Array
 }
 
+function equal(a: Float64Array, b: Float64Array): boolean {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
 export class Circuit {
   readonly nodeCount: number
   readonly devices: SolvedDevice[]
@@ -80,6 +85,11 @@ export class Circuit {
    * and ran at a twelfth of real time.
    */
   private luA: Float64Array
+  /** The matrix `luA` holds the factors of, and the row swaps that went into them. */
+  private luOf: Float64Array
+  private perm: Int32Array
+  private factored = false
+  private solvedFor: Float64Array
   private luB: Float64Array
   private luX: Float64Array
   private prev: Float64Array
@@ -106,6 +116,9 @@ export class Circuit {
     this.A = new Float64Array(this.size * this.size)
     this.rhs = new Float64Array(this.size)
     this.luA = new Float64Array(this.size * this.size)
+    this.luOf = new Float64Array(this.size * this.size)
+    this.perm = new Int32Array(this.size)
+    this.solvedFor = new Float64Array(this.size)
     this.luB = new Float64Array(this.size)
     this.luX = new Float64Array(this.size)
     this.prev = new Float64Array(this.size)
@@ -116,50 +129,72 @@ export class Circuit {
   /**
    * LU with partial pivoting, in place on the preallocated workspace.
    * Returns false if the matrix is singular.
+   *
+   * The factors are kept. A build with nothing in it but wire, loads and
+   * supplies has the same matrix on every step, and factorising it is nearly
+   * all of the work.
    */
   private solveInto(): boolean {
     const n = this.size
     if (n === 0) return true
     const A = this.luA
     const b = this.luB
-    A.set(this.A)
-    b.set(this.rhs)
+    const perm = this.perm
 
-    for (let k = 0; k < n; k++) {
-      let piv = k
-      let best = Math.abs(A[k * n + k])
-      for (let r = k + 1; r < n; r++) {
-        const v = Math.abs(A[r * n + k])
-        if (v > best) {
-          best = v
-          piv = r
+    if (!this.factored || !equal(this.A, this.luOf)) {
+      this.factored = false
+      A.set(this.A)
+      for (let k = 0; k < n; k++) {
+        let piv = k
+        let best = Math.abs(A[k * n + k])
+        for (let r = k + 1; r < n; r++) {
+          const v = Math.abs(A[r * n + k])
+          if (v > best) {
+            best = v
+            piv = r
+          }
         }
-      }
-      if (best < 1e-18) return false
+        if (best < 1e-18) return false
 
-      if (piv !== k) {
+        perm[k] = piv
         const rowK = k * n
-        const rowP = piv * n
-        for (let c = k; c < n; c++) {
-          const t = A[rowK + c]
-          A[rowK + c] = A[rowP + c]
-          A[rowP + c] = t
+        if (piv !== k) {
+          const rowP = piv * n
+          for (let c = 0; c < n; c++) {
+            const t = A[rowK + c]
+            A[rowK + c] = A[rowP + c]
+            A[rowP + c] = t
+          }
         }
-        const t = b[k]
-        b[k] = b[piv]
-        b[piv] = t
-      }
 
-      const akk = A[k * n + k]
-      const rowK = k * n
-      for (let r = k + 1; r < n; r++) {
-        const rowR = r * n
-        const f = A[rowR + k] / akk
-        if (f === 0) continue
-        A[rowR + k] = 0
-        for (let c = k + 1; c < n; c++) A[rowR + c] -= f * A[rowK + c]
-        b[r] -= f * b[k]
+        const akk = A[rowK + k]
+        for (let r = k + 1; r < n; r++) {
+          const rowR = r * n
+          if (A[rowR + k] === 0) continue
+          const f = (A[rowR + k] /= akk)
+          for (let c = k + 1; c < n; c++) A[rowR + c] -= f * A[rowK + c]
+        }
       }
+      this.luOf.set(this.A)
+      this.factored = true
+    }
+    /* The same matrix and the same sources: `luX` is still the answer. */
+    else if (equal(this.rhs, this.solvedFor)) return true
+
+    b.set(this.rhs)
+    this.solvedFor.set(this.rhs)
+    for (let k = 0; k < n; k++) {
+      const piv = perm[k]
+      if (piv === k) continue
+      const t = b[k]
+      b[k] = b[piv]
+      b[piv] = t
+    }
+    for (let r = 1; r < n; r++) {
+      let sum = b[r]
+      const row = r * n
+      for (let c = 0; c < r; c++) sum -= A[row + c] * b[c]
+      b[r] = sum
     }
 
     const x = this.luX
@@ -482,6 +517,12 @@ export class Circuit {
     }
     return this.nonlinearCache
   }
+
+  /** Nothing in it stores charge, switches or oscillates, so any step length gives the same answer. */
+  get steady(): boolean {
+    return (this.steadyCache ??= this.devices.every((d) => d.k === 'r' || d.k === 'sw' || d.k === 'i' || (d.k === 'v' && (!d.wave || d.wave.shape === 'dc'))))
+  }
+  private steadyCache: boolean | null = null
 
   /** Reset reactive state and re-seed from a DC operating point. */
   reset(): StepResult {

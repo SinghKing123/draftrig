@@ -22,7 +22,7 @@ export interface Extent {
 const RAD = Math.PI / 180
 
 /** Rotate a point by Euler degrees, x then y then z, as the scene does. */
-function turn(v: Vec3, rot: Vec3 | undefined): Vec3 {
+export function turn(v: Vec3, rot: Vec3 | undefined): Vec3 {
   if (!rot || (!rot[0] && !rot[1] && !rot[2])) return v
   let [x, y, z] = v
   const [rx, ry, rz] = rot.map((d) => d * RAD)
@@ -58,7 +58,7 @@ function growBox(e: Extent, lo: Vec3, hi: Vec3, rot: Vec3 | undefined, at: Vec3 
 }
 
 /** The local box of one solid before its own rot and at, or null if it takes no room. */
-function local(s: Solid): Extent | null {
+export function local(s: Solid): Extent | null {
   switch (s.kind) {
     case 'box':
       return { min: [-s.size[0] / 2, -s.size[1] / 2, -s.size[2] / 2], max: [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2] }
@@ -135,15 +135,3 @@ export function placedExtent(partId: string, params: Params | undefined, pos: Ve
 }
 
 export const extentSize = (e: Extent): Vec3 => round([e.max[0] - e.min[0], e.max[1] - e.min[1], e.max[2] - e.min[2]])
-
-export type Clash = 'apart' | 'inside' | 'overlap'
-
-/** How two boxes stand to each other, ignoring contact closer than `slack` mm. */
-export function clash(a: Extent, b: Extent, slack = 0.6): Clash {
-  for (let i = 0; i < 3; i++) {
-    if (a.max[i] - slack <= b.min[i] || b.max[i] - slack <= a.min[i]) return 'apart'
-  }
-  const within = (x: Extent, y: Extent): boolean =>
-    [0, 1, 2].every((i) => x.min[i] >= y.min[i] - slack && x.max[i] <= y.max[i] + slack)
-  return within(a, b) || within(b, a) ? 'inside' : 'overlap'
-}
