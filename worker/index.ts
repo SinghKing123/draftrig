@@ -27,6 +27,7 @@
  */
 
 import { handleApi, type ApiEnv } from '../src/ai/server/api'
+import { withRanges } from './ranges'
 
 interface Env extends ApiEnv {
   /** Bound in wrangler.jsonc; serves anything in ./dist. */
@@ -40,8 +41,14 @@ export default {
       const who = request.headers.get('cf-connecting-ip') ?? 'unknown'
       return handleApi(request, env, who)
     }
-    // Not reachable while run_worker_first is limited to /api/*, but if that
-    // ever widens, fall through to the static site rather than 404 everything.
+    // Videos come through here (run_worker_first in wrangler.jsonc) so that
+    // Safari can ask for byte ranges, which the static assets do not answer.
+    if (pathname.endsWith('.mp4')) {
+      const url = new URL(request.url)
+      return withRanges(request, await env.ASSETS.fetch(new Request(url, { method: 'GET' })))
+    }
+    // Anything else that reaches here falls through to the static site
+    // rather than 404ing.
     return env.ASSETS.fetch(request)
   },
 }
