@@ -14,36 +14,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg">
 <style>
-  @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
-  :root { --bg: #05070b; --ink: #eef2f6; --muted: #8a96a3; --line: #1a2330; color-scheme: dark; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: Archivo, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  body { display: flex; flex-direction: column; min-height: 100vh; background: radial-gradient(1200px 700px at 50% 45%, rgba(30, 140, 250, 0.10), transparent 70%), var(--bg); }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 32px; }
-  header img { height: 24px; display: block; }
-  header a.site { color: var(--muted); text-decoration: none; font-size: 14px; }
-  header a.site:hover { color: var(--ink); }
-  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 24px 28px; }
-  .frame { width: min(1280px, 100%, calc((100vh - 170px) * 1920 / 1186)); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.03); background: #000; }
-  video { display: block; width: 100%; height: auto; }
-  p { margin: 18px 0 0; color: var(--muted); font-size: 15px; text-align: center; max-width: 80ch; line-height: 1.5; }
-  @media (max-width: 600px) {
-    header { padding: 16px 18px; }
-    main { padding: 0 12px 40px; }
-    .frame { width: 100%; border-radius: 8px; }
-    p { font-size: 14px; }
-  }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  /* edge to edge: on a wide screen the recording covers it (it is nearly the
+     same shape, so almost nothing is cropped); on a tall phone it fits the
+     width instead, so none of the app is cut off */
+  video { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; object-fit: cover; background: #000; }
+  @media (max-aspect-ratio: 4/3) { video { object-fit: contain; } }
 </style>
 </head>
 <body>
-  <header>
-    <a href="/"><img src="/logo-dark-bg.png" alt="Draftrig"></a>
-    <a class="site" href="/">draftrig.com</a>
-  </header>
-  <main>
-    <div class="frame">
-      <video src="/demo/recording.mp4" poster="/demo/poster.jpg" autoplay muted loop playsinline controls preload="auto"></video>
-    </div>
-  </main>
+  <video src="/demo/recording.mp4" poster="/demo/poster.jpg" autoplay muted loop playsinline controls preload="auto" aria-label="Drafter, the AI drafting assistant in Draftrig, drawing a steel stair stringer"></video>
 </body>
 </html>
