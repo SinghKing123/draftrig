@@ -3,275 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drafter demo: a shop drawing from a typed job description · Draftrig</title>
-<meta name="description" content="One real run of Drafter, the AI drafting assistant in Draftrig: a steel stair stringer with 32 bolt holes, drawn and dimensioned on an A3 sheet from a typed job description.">
-<meta property="og:type" content="website">
+<title>Drafter at work · Draftrig</title>
+<meta name="description" content="Drafter, the AI drafting assistant in Draftrig, drawing a steel stair stringer from a typed job description.">
+<meta property="og:type" content="video.other">
 <meta property="og:url" content="https://draftrig.com/demo/">
-<meta property="og:title" content="Drafter demo: a shop drawing from a typed job description">
-<meta property="og:description" content="One real run of Drafter, the AI drafting assistant in Draftrig. 11 rounds of tool calls, one stair stringer with 32 bolt holes on an A3 sheet.">
+<meta property="og:title" content="Drafter at work · Draftrig">
+<meta property="og:description" content="A steel stair stringer, drawn by Drafter from a typed job description.">
 <meta property="og:image" content="https://draftrig.com/demo/og.jpg">
+<meta property="og:video" content="https://draftrig.com/demo/recording.mp4">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg">
 <style>
   @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
-  @font-face { font-family: "JetBrains Mono"; src: url(/fonts/jetbrains-mono.woff2) format('woff2'); font-weight: 100 800; font-display: swap; }
-  :root { --bg:#05070b; --panel:#0b1017; --line:#1a2330; --ink:#eef2f6; --muted:#93a0ad; --blue:#3B9BFF; --chip:#0f1823; --on:#0d2440; --stage:#0a0e14; color-scheme: dark; }
-  @media (prefers-color-scheme: light) {
-    :root { --bg:#f6f7f9; --panel:#ffffff; --line:#e1e6ec; --ink:#0A141E; --muted:#5b6672; --blue:#0050DC; --chip:#f1f4f8; --on:#e3eefc; --stage:#e9edf2; color-scheme: light; }
-    .logo-dark { display: none; } .logo-light { display: block !important; }
-  }
+  :root { --bg: #05070b; --ink: #eef2f6; --muted: #8a96a3; --line: #1a2330; color-scheme: dark; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Archivo, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  a { color: var(--blue); }
-  code, .mono { font-family: "JetBrains Mono", Consolas, monospace; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0 10px; }
-  header img { height: 26px; display: block; }
-  .logo-light { display: none; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: Archivo, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; min-height: 100vh; background: radial-gradient(1200px 700px at 50% 45%, rgba(30, 140, 250, 0.10), transparent 70%), var(--bg); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 32px; }
+  header img { height: 24px; display: block; }
   header a.site { color: var(--muted); text-decoration: none; font-size: 14px; }
-  h1 { font-size: clamp(30px, 4.2vw, 50px); line-height: 1.06; letter-spacing: -0.8px; font-weight: 800; margin: 34px 0 14px; }
-  .lead { font-size: 18px; line-height: 1.55; color: var(--muted); max-width: 46em; margin: 0 0 30px; }
-  .lead b { color: var(--ink); font-weight: 600; }
-
-  .player { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
-  .screen { background: #000; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; align-self: start; }
-  .screen video { display: block; width: 100%; height: auto; }
-  .steps { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; min-height: 0; }
-  .steps h2 { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 0; padding: 14px 16px 10px; font-weight: 600; border-bottom: 1px solid var(--line); }
-  .steps h2 span { text-transform: none; letter-spacing: 0; font-weight: 400; }
-  .steps ol { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; position: relative; }
-  .steps li button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 26px 1fr; column-gap: 8px; row-gap: 2px; width: 100%; padding: 7px 10px; border-radius: 7px; transition: background .15s; }
-  .steps li button:hover { background: var(--chip); }
-  .steps li button:focus-visible { outline: 2px solid var(--blue); }
-  .steps .n { grid-row: span 2; font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--muted); padding-top: 2px; }
-  .steps .tools code { font-size: 12.5px; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
-  .steps .note { font-size: 13px; color: var(--muted); line-height: 1.35; }
-  .steps li button.done .n { color: var(--blue); }
-  .steps li button.on { background: var(--on); }
-  .steps li button.on .tools code { border-color: var(--blue); color: var(--blue); }
-  .steps li button.on .note { color: var(--ink); }
-
-  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 34px 0 44px; }
-  .stats div { background: var(--panel); padding: 18px 18px 16px; }
-  .stats b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
-  .stats span { font-size: 13.5px; color: var(--muted); }
-
-  section h2.big { font-size: 26px; letter-spacing: -0.3px; margin: 0 0 6px; }
-  section p.sub { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
-  .viewer { position: relative; height: min(74vh, 760px); background: var(--stage); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
-  .viewer.drag { cursor: grabbing; }
-  .viewer img { position: absolute; left: 0; top: 0; background: #fff; box-shadow: 0 8px 40px rgba(0,0,0,.35); transform-origin: 0 0; pointer-events: none; }
-  .tools-bar { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
-  .tools-bar button, .tools-bar a { all: unset; cursor: pointer; font-size: 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 11px; }
-  .tools-bar button:hover, .tools-bar a:hover { border-color: var(--blue); }
-
-  .two { display: grid; grid-template-columns: 1fr 1.25fr; gap: 18px; margin: 44px 0; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }
-  .card h3 { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
-  .prompt { font-size: 16.5px; line-height: 1.6; margin: 0; }
-  .reply { font-size: 14.5px; line-height: 1.6; max-height: 520px; overflow-y: auto; padding-right: 6px; }
-  .reply p { margin: 0 0 10px; }
-  .reply ul { margin: 0 0 12px; padding-left: 18px; }
-  .files { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-  .files a { text-decoration: none; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; font-size: 14px; }
-  .files a:hover { border-color: var(--blue); }
-  .files a span { color: var(--muted); font-size: 12.5px; margin-left: 6px; }
-
-  footer { border-top: 1px solid var(--line); margin-top: 30px; padding: 26px 0 44px; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
-  footer p { margin: 0; color: var(--muted); }
-  footer a.go { text-decoration: none; background: var(--blue); color: #fff; padding: 10px 18px; border-radius: 8px; font-weight: 600; }
-
-  @media (max-width: 960px) {
-    .player { grid-template-columns: 1fr; }
-    .steps { height: auto !important; }
-    .steps ol { max-height: 300px; }
-    .stats { grid-template-columns: repeat(2, 1fr); }
-    .stats div:last-child { grid-column: span 2; }
-    .two { grid-template-columns: 1fr; }
-    .viewer { height: 62vh; }
-  }
-  @media (max-width: 520px) {
-    .viewer { height: auto; aspect-ratio: 5 / 4; }
-    .wrap { padding: 0 16px; }
-    .lead { font-size: 16px; }
-    .stats b { font-size: 24px; }
+  header a.site:hover { color: var(--ink); }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 24px 28px; }
+  .frame { width: min(1280px, 100%, calc((100vh - 170px) * 1920 / 1186)); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.03); background: #000; }
+  video { display: block; width: 100%; height: auto; }
+  p { margin: 18px 0 0; color: var(--muted); font-size: 15px; text-align: center; max-width: 80ch; line-height: 1.5; }
+  @media (max-width: 600px) {
+    header { padding: 16px 18px; }
+    main { padding: 0 12px 40px; }
+    .frame { width: 100%; border-radius: 8px; }
+    p { font-size: 14px; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
   <header>
-    <a href="/"><img class="logo-dark" src="/logo-dark-bg.png" alt="Draftrig"><img class="logo-light" src="/logo.png" alt="Draftrig"></a>
+    <a href="/"><img src="/logo-dark-bg.png" alt="Draftrig"></a>
     <a class="site" href="/">draftrig.com</a>
   </header>
-
-  <h1>A shop drawing from a typed job description</h1>
-  <p class="lead">One real run of <b>Drafter</b>, the AI drafting assistant in Draftrig, on Claude Opus 5.5. Every tool call it made is listed next to the recording, and you can zoom into the drawing it produced below. The wait while it works is cut out.</p>
-
-  <div class="player">
-    <div class="screen">
-      <video id="rec" src="/demo/recording.mp4" poster="/demo/poster.jpg" controls muted playsinline preload="metadata"></video>
+  <main>
+    <div class="frame">
+      <video src="/demo/recording.mp4" poster="/demo/poster.jpg" autoplay muted loop playsinline controls preload="auto"></video>
     </div>
-    <div class="steps">
-      <h2>What Drafter did <span>· click a step to jump to it</span></h2>
-      <ol id="steps">
-        <li><button data-t="1.2"><span class="n">00</span><span class="tools"><code>request</code></span><span class="note">The job description is pasted in</span></button></li>
-        <li><button data-t="5.83"><span class="n">01</span><span class="tools"><code>layers</code> <code>settings</code></span><span class="note">Sets up layers and the dimension style</span></button></li>
-        <li><button data-t="6.63"><span class="n">02</span><span class="tools"><code>script</code></span><span class="note">Works out the stair and draws the stringer, 32 holes and the hole table</span></button></li>
-        <li><button data-t="7.43"><span class="n">03</span><span class="tools"><code>sheet</code> <code>look</code></span><span class="note">Tries an A3 sheet, then looks at the drawing</span></button></li>
-        <li><button data-t="8.23"><span class="n">04</span><span class="tools"><code>get_drawing</code></span><span class="note">Reads back the dimensions</span></button></li>
-        <li><button data-t="9.03"><span class="n">05</span><span class="tools"><code>get_drawing</code></span><span class="note">Reads back the notes</span></button></li>
-        <li><button data-t="9.83"><span class="n">06</span><span class="tools"><code>edit</code> <code>sheet</code></span><span class="note">Deletes two objects, moves one, redoes the sheet</span></button></li>
-        <li><button data-t="10.63"><span class="n">07</span><span class="tools"><code>sheet</code></span><span class="note">Fits the sheet</span></button></li>
-        <li><button data-t="11.43"><span class="n">08</span><span class="tools"><code>look</code></span><span class="note">Looks at the layout again</span></button></li>
-        <li><button data-t="12.23"><span class="n">09</span><span class="tools"><code>edit</code> <code>draw</code></span><span class="note">Swaps one dimension for a new one</span></button></li>
-        <li><button data-t="13.03"><span class="n">10</span><span class="tools"><code>look</code></span><span class="note">Looks closely at the bottom end</span></button></li>
-        <li><button data-t="13.83"><span class="n">11</span><span class="tools"><code>reply</code></span><span class="note">Writes up the figures and what to check</span></button></li>
-        <li><button data-t="30.63"><span class="n">12</span><span class="tools"><code>export</code></span><span class="note">Exported as DXF</span></button></li>
-      </ol>
-    </div>
-  </div>
-
-  <div class="stats">
-    <div><b>17</b><span>risers at 179.41 mm</span></div>
-    <div><b>32</b><span>bolt holes, all in a hole table</span></div>
-    <div><b>5,488 mm</b><span>cut length per stringer</span></div>
-    <div><b>327 kg</b><span>for the pair</span></div>
-    <div><b>11</b><span>rounds of tool calls</span></div>
-  </div>
-
-  <section>
-    <h2 class="big">The drawing it made</h2>
-    <p class="sub">The A3 sheet at 1:20, exactly as Drafter exported it. Scroll or pinch to zoom, drag to move.</p>
-    <div class="viewer" id="viewer">
-      <img id="sheet" src="/demo/sheet.svg" alt="Shop drawing of a C250x30 stair stringer with 32 clip holes, a hole table and a title block" draggable="false">
-      <div class="tools-bar">
-        <button id="zin" aria-label="Zoom in">+</button>
-        <button id="zout" aria-label="Zoom out">−</button>
-        <button id="zfit">Fit</button>
-        <a href="/demo/egress-stair.pdf" download>PDF</a>
-      </div>
-    </div>
-  </section>
-
-  <div class="two">
-    <div class="card">
-      <h3>What was typed</h3>
-      <p class="prompt">Exterior egress stair for a GC, galvanized steel. 3,050 mm floor to floor, max rise 180, min going 280, 1,100 mm clear width. Stringers are C250x30 channel with the treads on L76x76x6.4 clip angles, two 18 mm holes per clip. Draw one stringer as a shop detail with the clip holes, dimension it, give me the cut length and the weight of both stringers, and put it on a sheet.</p>
-      <div class="files">
-        <a href="/demo/egress-stair.pdf" download>egress-stair.pdf<span>A3, 1:20</span></a>
-        <a href="/demo/egress-stair.dxf" download>egress-stair.dxf<span>for CAD/CAM</span></a>
-      </div>
-    </div>
-    <div class="card">
-      <h3>Drafter's reply</h3>
-      <div class="reply"><p>I've drawn the stringer as a shop detail on an A3 sheet at 1:20 (drawing ST‑S1). I haven't run the cut-file check because this is a printed detail, not a cutting file.</p>
-<p><b>Stair layout</b></p>
-<ul><li><b>Risers:</b> 17 at 179.41 mm, which totals 3,050 mm (16 would be 190.6 mm, over your 180 max).</li><li><b>Goings:</b> 16 at 280 mm, a horizontal run of 4,480 mm from the first nosing to the top floor edge.</li><li><b>Slope:</b> 32.65°. Each tread is 332.55 mm further along the slope than the last.</li><li><b>Checks:</b> 2R + G = 639 mm, which is inside the usual 550–700 range. 3,050 mm is under the 3.7 m maximum height for one flight, so no mid landing is needed.</li></ul>
-<p><b>Stringer shape</b></p>
-<ul><li>The bottom end has a level cut that sits on the bottom landing slab, with a 100 mm plumb cut at the toe.</li><li>The top end is a plumb cut at the floor edge. The top of the channel sits 25 mm below the top floor level.</li><li>The cut length is <b>5,488 mm</b> overall along the member. The top edge is 5,440 mm and the bottom edge is 5,048 mm.</li><li>Two stringers fit on one 12.2 m bar with room to spare.</li></ul>
-<p><b>Clip holes</b></p>
-<ul><li>There are 32 holes, ⌀18 through the web, for M16 bolts. Each clip has two holes on a level line, 100 mm apart.</li><li>The first tread's holes are 90 mm and 190 mm behind its nosing and 77 mm below the tread top.</li><li>A table on the sheet gives every hole's distance along the top edge from point A, the top of the toe cut.</li><li>Hole 1 of each pair is 92.3 mm down from the top edge, measured square to the member. Hole 2 is 146.3 mm down. Both are well clear of the flanges.</li><li>The clips are L76×76×6.4, 230 mm long, with the holes at 45 mm gauge and 65 mm from each end.</li><li>The two stringers are mirror images: make one as drawn and one opposite hand.</li></ul>
-<p><b>Weight</b></p>
-<ul><li>C250x30 is 29.8 kg/m.</li><li>Each stringer is about <b>164 kg</b> on the full length, or about 158 kg net after the end cuts.</li><li><b>The pair is about 327 kg</b> before galvanizing. Hot-dip galvanizing adds roughly 3–5%, so plan on about 340 kg.</li><li>The 32 clips add about 54 kg more.</li></ul>
-<p><b>Assumptions to confirm before cutting:</b></p>
-<ul><li><b>Treads:</b> 32 mm deep, so the top of each clip is 32 mm below the tread top. A thicker tread or a tread pan moves every hole down by the difference.</li><li><b>Tread depth and nosing:</b> I made each tread 280 mm deep with no nosing overhang. That gives open risers with about 147 mm between treads. For an exit stair, codes usually limit that gap to 100 mm or require solid risers, so check this with your local code.</li><li><b>Bottom bearing:</b> the stringer sits directly on the landing slab. A base plate would raise the level cut.</li><li><b>End connections:</b> the top and bottom connections are not shown and need to come from the engineer.</li><li><b>Clear width:</b> I took the 1,100 mm as clear width between the stringers. Handrails reduce it, so check whether the code measures clear width between the handrails.</li><li><b>Section size:</b> the C250x30 dimensions I used are 254 mm deep and 11.1 mm flange from memory. Check them against your steel supplier's table.</li><li><b>Galvanizing:</b> add vent and drain holes as your galvanizer requires.</li></ul></div>
-    </div>
-  </div>
-
-  <footer>
-    <p>Draftrig is CAD software with an AI drafting assistant, made in Burnaby, BC.</p>
-    <a class="go" href="/">Visit draftrig.com</a>
-  </footer>
-</div>
-
-<script>
-/* the step list follows the recording; a step plays the recording from there */
-;(() => {
-  const v = document.getElementById('rec')
-  const list = document.getElementById('steps')
-  const btns = [...list.querySelectorAll('button')]
-  const times = btns.map((b) => +b.dataset.t)
-  let cur = -2
-  const sync = () => {
-    const t = v.currentTime
-    let i = -1
-    for (let k = 0; k < times.length; k++) if (t >= times[k] - 0.05) i = k
-    if (i !== cur) {
-      cur = i
-      btns.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i) })
-      if (i >= 0) {
-        const li = btns[i].parentElement
-        list.scrollTo({ top: li.offsetTop - list.clientHeight / 2 + li.clientHeight / 2, behavior: 'smooth' })
-      }
-    }
-    if (!v.paused) requestAnimationFrame(sync)
-  }
-  v.addEventListener('play', () => requestAnimationFrame(sync))
-  v.addEventListener('seeked', sync)
-  v.addEventListener('timeupdate', sync)
-  btns.forEach((b, k) => b.addEventListener('click', () => { v.currentTime = times[k] + 0.02; v.play() }))
-  /* beside the recording, the list is as tall as the recording */
-  const screen = v.parentElement, panel = list.parentElement
-  new ResizeObserver(() => { panel.style.height = innerWidth > 960 ? screen.offsetHeight + 'px' : '' }).observe(screen)
-  /* it has no sound, so it can start by itself once it is on screen */
-  let started = false
-  new IntersectionObserver((es) => es.forEach((e) => {
-    if (e.isIntersecting && !started) { started = true; v.play().catch(() => {}) }
-  }), { threshold: 0.6 }).observe(v)
-})()
-
-/* the sheet: resized rather than scaled, so the lines stay sharp at any zoom */
-;(() => {
-  const box = document.getElementById('viewer')
-  const img = document.getElementById('sheet')
-  const ASPECT = 420 / 297
-  const s = { x: 0, y: 0, w: 0 }
-  let fitW = 1
-  const apply = () => { img.style.width = s.w + 'px'; img.style.height = s.w / ASPECT + 'px'; img.style.transform = `translate(${s.x}px, ${s.y}px)` }
-  const fit = () => {
-    const W = box.clientWidth, H = box.clientHeight
-    fitW = Math.min(W * 0.94, H * 0.94 * ASPECT)
-    s.w = fitW; s.x = (W - s.w) / 2; s.y = (H - s.w / ASPECT) / 2
-    apply()
-  }
-  const zoomAt = (cx, cy, f) => {
-    const w = Math.min(fitW * 14, Math.max(fitW * 0.5, s.w * f))
-    const k = w / s.w
-    s.x = cx - (cx - s.x) * k; s.y = cy - (cy - s.y) * k; s.w = w
-    apply()
-  }
-  const local = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
-  box.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(x, y, Math.exp(-e.deltaY * 0.0012)) }, { passive: false })
-  box.addEventListener('dblclick', (e) => { const [x, y] = local(e); zoomAt(x, y, 2) })
-  const pts = new Map()
-  let last = null
-  box.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.tools-bar')) return
-    box.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); box.classList.add('drag'); last = null
-  })
-  box.addEventListener('pointermove', (e) => {
-    if (!pts.has(e.pointerId)) return
-    const prev = pts.get(e.pointerId), now = local(e)
-    pts.set(e.pointerId, now)
-    if (pts.size === 1) { s.x += now[0] - prev[0]; s.y += now[1] - prev[1]; apply() }
-    else if (pts.size === 2) {
-      const [a, b] = [...pts.values()]
-      const d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-      if (last) { s.x += m[0] - last.m[0]; s.y += m[1] - last.m[1]; zoomAt(m[0], m[1], d / last.d) }
-      last = { d, m }
-    }
-  })
-  const up = (e) => { pts.delete(e.pointerId); last = null; if (!pts.size) box.classList.remove('drag') }
-  box.addEventListener('pointerup', up)
-  box.addEventListener('pointercancel', up)
-  document.getElementById('zin').onclick = () => zoomAt(box.clientWidth / 2, box.clientHeight / 2, 1.5)
-  document.getElementById('zout').onclick = () => zoomAt(box.clientWidth / 2, box.clientHeight / 2, 1 / 1.5)
-  document.getElementById('zfit').onclick = fit
-  addEventListener('resize', fit)
-  if (img.complete) fit(); else img.addEventListener('load', fit)
-  fit()
-})()
-</script>
+    <p>Drafter drawing a steel stair stringer from a typed job description. The wait while it works is cut out.</p>
+  </main>
 </body>
 </html>
