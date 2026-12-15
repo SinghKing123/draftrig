@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" data-sheet="420,297" viewBox="-2025 -4295 8400 5940" preserveAspectRatio="xMidYMid meet" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" font-family="Arial, Helvetica, sans-serif">
+<g id="Outline" stroke="#000000">
+<path d="M-100,0L229.818,0L4480,-2723.3309L4480,-3025L-100,-90.3361L-100,0Z"/>
+</g>
+<g id="Holes" stroke="#59b0ff">
+<circle cx="90" cy="-102.4118" r="9"/>
+<circle cx="190" cy="-102.4118" r="9"/>
+<circle cx="370" cy="-281.8235" r="9"/>
+<circle cx="470" cy="-281.8235" r="9"/>
+<circle cx="650" cy="-461.2353" r="9"/>
+<circle cx="750" cy="-461.2353" r="9"/>
+<circle cx="930" cy="-640.6471" r="9"/>
+<circle cx="1030" cy="-640.6471" r="9"/>
+<circle cx="1210" cy="-820.0588" r="9"/>
+<circle cx="1310" cy="-820.0588" r="9"/>
+<circle cx="1490" cy="-999.4706" r="9"/>
+<circle cx="1590" cy="-999.4706" r="9"/>
+<circle cx="1770" cy="-1178.8824" r="9"/>
+<circle cx="1870" cy="-1178.8824" r="9"/>
+<circle cx="2050" cy="-1358.2941" r="9"/>
+<circle cx="2150" cy="-1358.2941" r="9"/>
+<circle cx="2330" cy="-1537.7059" r="9"/>
+<circle cx="2430" cy="-1537.7059" r="9"/>
+<circle cx="2610" cy="-1717.1176" r="9"/>
+<circle cx="2710" cy="-1717.1176" r="9"/>
+<circle cx="2890" cy="-1896.5294" r="9"/>
+<circle cx="2990" cy="-1896.5294" r="9"/>
+<circle cx="3170" cy="-2075.9412" r="9"/>
+<circle cx="3270" cy="-2075.9412" r="9"/>
+<circle cx="3450" cy="-2255.3529" r="9"/>
+<circle cx="3550" cy="-2255.3529" r="9"/>
+<circle cx="3730" cy="-2434.7647" r="9"/>
+<circle cx="3830" cy="-2434.7647" r="9"/>
+<circle cx="4010" cy="-2614.1765" r="9"/>
+<circle cx="4110" cy="-2614.1765" r="9"/>
+<circle cx="4290" cy="-2793.5882" r="9"/>
+<circle cx="4390" cy="-2793.5882" r="9"/>
+</g>
+<g id="Hidden" stroke="#8b847a" stroke-dasharray="30,20">
+<path d="M-100,-77.153L4480,-3011.8168"/>
+<path d="M209.2436,0L4480,-2736.5141"/>
+</g>
+<g id="Dimensions" stroke="#ffb020">
+<path d="M-151.8256,-80.882L-480.9239,-594.4911M4469.2099,-3041.8396L4140.1116,-3555.4488M-464.7388,-569.2316L4156.2968,-3530.1893" stroke-dasharray="none"/>
+<path d="M-464.7388,-569.2316L-418.1438,-589.1904L-427.1355,-603.2234Z" fill="#ffb020" stroke="none"/>
+<path d="M4156.2968,-3530.1893L4109.7018,-3510.2305L4118.6935,-3496.1975Z" fill="#ffb020" stroke="none"/>
+<text x="1821.5013" y="-2087.5997" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central" transform="rotate(-32.65 1821.5013 -2087.5997)">5488.3</text>
+<path d="M240.6081,16.8396L434.83,319.9532M4490.7901,-2706.4913L4685.012,-2403.3777M418.6449,294.6938L4668.8269,-2428.6371" stroke-dasharray="none"/>
+<path d="M418.6449,294.6938L465.2399,274.735L456.2481,260.702Z" fill="#ffb020" stroke="none"/>
+<path d="M4668.8269,-2428.6371L4622.2319,-2408.6784L4631.2237,-2394.6454Z" fill="#ffb020" stroke="none"/>
+<text x="2568.0136" y="-1029.0825" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central" transform="rotate(-32.65 2568.0136 -1029.0825)">5047.8</text>
+<path d="M-100,20L-100,280M0,-159.4118L0,280M-100,250L0,250" stroke-dasharray="none"/>
+<path d="M-100,250L-50,258.3333L-50,241.6667Z" fill="#ffb020" stroke="none"/>
+<path d="M0,250L-50,241.6667L-50,258.3333Z" fill="#ffb020" stroke="none"/>
+<text x="-50" y="295" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central">100</text>
+<path d="M0,-159.4118L0,280M229.818,20L229.818,280M0,250L229.818,250" stroke-dasharray="none"/>
+<path d="M0,250L50,258.3333L50,241.6667Z" fill="#ffb020" stroke="none"/>
+<path d="M229.818,250L179.818,241.6667L179.818,258.3333Z" fill="#ffb020" stroke="none"/>
+<text x="114.909" y="295" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central">229.8</text>
+<path d="M-100,20L-100,480M4480,-3005L4480,480M-100,450L4480,450" stroke-dasharray="none"/>
+<path d="M-100,450L-50,458.3333L-50,441.6667Z" fill="#ffb020" stroke="none"/>
+<path d="M4480,450L4430,441.6667L4430,458.3333Z" fill="#ffb020" stroke="none"/>
+<text x="2190" y="495" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central">4580</text>
+<path d="M0,-199.4118L0,-450M90,-122.4118L90,-450M0,-420L90,-420" stroke-dasharray="none"/>
+<path d="M0,-420L50,-411.6667L50,-428.3333Z" fill="#ffb020" stroke="none"/>
+<path d="M90,-420L40,-428.3333L40,-411.6667Z" fill="#ffb020" stroke="none"/>
+<text x="45" y="-465" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central">90</text>
+<path d="M-120,0L-330,0M-120,-90.3361L-330,-90.3361M-300,0L-300,-90.3361" stroke-dasharray="none"/>
+<path d="M-300,0L-291.6667,-50L-308.3333,-50Z" fill="#ffb020" stroke="none"/>
+<path d="M-300,-90.3361L-308.3333,-40.3361L-291.6667,-40.3361Z" fill="#ffb020" stroke="none"/>
+<text x="-345" y="-45.1681" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 -345 -45.1681)">90.3</text>
+<path d="M-120,0L-530,0M70,-102.4118L-530,-102.4118M-500,0L-500,-102.4118" stroke-dasharray="none"/>
+<path d="M-500,0L-491.6667,-50L-508.3333,-50Z" fill="#ffb020" stroke="none"/>
+<path d="M-500,-102.4118L-508.3333,-52.4118L-491.6667,-52.4118Z" fill="#ffb020" stroke="none"/>
+<text x="-545" y="-51.2059" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 -545 -51.2059)">102.4</text>
+<path d="M-120,0L-730,0M-20,-179.4118L-730,-179.4118M-700,0L-700,-179.4118" stroke-dasharray="none"/>
+<path d="M-700,0L-691.6667,-50L-708.3333,-50Z" fill="#ffb020" stroke="none"/>
+<path d="M-700,-179.4118L-708.3333,-129.4118L-691.6667,-129.4118Z" fill="#ffb020" stroke="none"/>
+<text x="-745" y="-89.7059" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 -745 -89.7059)">179.4</text>
+<path d="M249.818,0L4780,0M4500,-2723.3309L4780,-2723.3309M4750,0L4750,-2723.3309" stroke-dasharray="none"/>
+<path d="M4750,0L4758.3333,-50L4741.6667,-50Z" fill="#ffb020" stroke="none"/>
+<path d="M4750,-2723.3309L4741.6667,-2673.3309L4758.3333,-2673.3309Z" fill="#ffb020" stroke="none"/>
+<text x="4795" y="-1361.6654" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 4795 -1361.6654)">2723.3</text>
+<path d="M4500,-2723.3309L4780,-2723.3309M4500,-3025L4780,-3025M4750,-2723.3309L4750,-3025" stroke-dasharray="none"/>
+<path d="M4750,-2723.3309L4758.3333,-2773.3309L4741.6667,-2773.3309Z" fill="#ffb020" stroke="none"/>
+<path d="M4750,-3025L4741.6667,-2975L4758.3333,-2975Z" fill="#ffb020" stroke="none"/>
+<text x="4795" y="-2874.1654" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 4795 -2874.1654)">301.7</text>
+<path d="M249.818,0L5030,0M4500,-3050L5030,-3050M5000,0L5000,-3050" stroke-dasharray="none"/>
+<path d="M5000,0L5008.3333,-50L4991.6667,-50Z" fill="#ffb020" stroke="none"/>
+<path d="M5000,-3050L4991.6667,-3000L5008.3333,-3000Z" fill="#ffb020" stroke="none"/>
+<text x="5045" y="-1525" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 5045 -1525)">3050</text>
+<path d="M90,-122.412L90,-610M190,-122.412L190,-610M90,-580L190,-580" stroke-dasharray="none"/>
+<path d="M90,-580L140,-571.6667L140,-588.3333Z" fill="#ffb020" stroke="none"/>
+<path d="M190,-580L140,-588.3333L140,-571.6667Z" fill="#ffb020" stroke="none"/>
+<text x="140" y="-625" font-size="69.8324" fill="#ffb020" stroke="none" text-anchor="middle" dominant-baseline="central">100</text>
+</g>
+<g id="Notes" stroke="#3dd68c">
+<text x="-190" y="-110.3361" font-size="83.7989" fill="#3dd68c" stroke="none">A</text>
+<text x="-900" y="110" font-size="55.8659" fill="#3dd68c" stroke="none">BOTTOM LANDING T.O.S.</text>
+<text x="4520" y="-3080" font-size="55.8659" fill="#3dd68c" stroke="none">TOP FLOOR FFL</text>
+<text x="-100" y="-3800" font-size="69.8324" fill="#3dd68c" stroke="none">HOLE LAYOUT ON WEB, MEASURED ALONG TOP EDGE FROM POINT A</text>
+<text x="-100" y="-3720" font-size="69.8324" fill="#3dd68c" stroke="none">GAUGE DOWN FROM TOP EDGE (SQUARE TO MEMBER): HOLE 1 = 92.3, HOLE 2 = 146.3</text>
+<text x="-100" y="-3610" font-size="69.8324" fill="#3dd68c" stroke="none">TREAD</text>
+<text x="300" y="-3610" font-size="69.8324" fill="#3dd68c" stroke="none">HOLE 1</text>
+<text x="700" y="-3610" font-size="69.8324" fill="#3dd68c" stroke="none">HOLE 2</text>
+<text x="-100" y="-3520" font-size="69.8324" fill="#3dd68c" stroke="none">T1</text>
+<text x="300" y="-3520" font-size="69.8324" fill="#3dd68c" stroke="none">166.5</text>
+<text x="700" y="-3520" font-size="69.8324" fill="#3dd68c" stroke="none">250.7</text>
+<text x="-100" y="-3435" font-size="69.8324" fill="#3dd68c" stroke="none">T2</text>
+<text x="300" y="-3435" font-size="69.8324" fill="#3dd68c" stroke="none">499.0</text>
+<text x="700" y="-3435" font-size="69.8324" fill="#3dd68c" stroke="none">583.2</text>
+<text x="-100" y="-3350" font-size="69.8324" fill="#3dd68c" stroke="none">T3</text>
+<text x="300" y="-3350" font-size="69.8324" fill="#3dd68c" stroke="none">831.6</text>
+<text x="700" y="-3350" font-size="69.8324" fill="#3dd68c" stroke="none">915.8</text>
+<text x="-100" y="-3265" font-size="69.8324" fill="#3dd68c" stroke="none">T4</text>
+<text x="300" y="-3265" font-size="69.8324" fill="#3dd68c" stroke="none">1164.1</text>
+<text x="700" y="-3265" font-size="69.8324" fill="#3dd68c" stroke="none">1248.3</text>
+<text x="-100" y="-3180" font-size="69.8324" fill="#3dd68c" stroke="none">T5</text>
+<text x="300" y="-3180" font-size="69.8324" fill="#3dd68c" stroke="none">1496.7</text>
+<text x="700" y="-3180" font-size="69.8324" fill="#3dd68c" stroke="none">1580.9</text>
+<text x="-100" y="-3095" font-size="69.8324" fill="#3dd68c" stroke="none">T6</text>
+<text x="300" y="-3095" font-size="69.8324" fill="#3dd68c" stroke="none">1829.2</text>
+<text x="700" y="-3095" font-size="69.8324" fill="#3dd68c" stroke="none">1913.4</text>
+<text x="-100" y="-3010" font-size="69.8324" fill="#3dd68c" stroke="none">T7</text>
+<text x="300" y="-3010" font-size="69.8324" fill="#3dd68c" stroke="none">2161.8</text>
+<text x="700" y="-3010" font-size="69.8324" fill="#3dd68c" stroke="none">2246.0</text>
+<text x="-100" y="-2925" font-size="69.8324" fill="#3dd68c" stroke="none">T8</text>
+<text x="300" y="-2925" font-size="69.8324" fill="#3dd68c" stroke="none">2494.3</text>
+<text x="700" y="-2925" font-size="69.8324" fill="#3dd68c" stroke="none">2578.5</text>
+<text x="-100" y="-2840" font-size="69.8324" fill="#3dd68c" stroke="none">T9</text>
+<text x="300" y="-2840" font-size="69.8324" fill="#3dd68c" stroke="none">2826.9</text>
+<text x="700" y="-2840" font-size="69.8324" fill="#3dd68c" stroke="none">2911.1</text>
+<text x="-100" y="-2755" font-size="69.8324" fill="#3dd68c" stroke="none">T10</text>
+<text x="300" y="-2755" font-size="69.8324" fill="#3dd68c" stroke="none">3159.4</text>
+<text x="700" y="-2755" font-size="69.8324" fill="#3dd68c" stroke="none">3243.6</text>
+<text x="-100" y="-2670" font-size="69.8324" fill="#3dd68c" stroke="none">T11</text>
+<text x="300" y="-2670" font-size="69.8324" fill="#3dd68c" stroke="none">3492.0</text>
+<text x="700" y="-2670" font-size="69.8324" fill="#3dd68c" stroke="none">3576.2</text>
+<text x="-100" y="-2585" font-size="69.8324" fill="#3dd68c" stroke="none">T12</text>
+<text x="300" y="-2585" font-size="69.8324" fill="#3dd68c" stroke="none">3824.5</text>
+<text x="700" y="-2585" font-size="69.8324" fill="#3dd68c" stroke="none">3908.7</text>
+<text x="-100" y="-2500" font-size="69.8324" fill="#3dd68c" stroke="none">T13</text>
+<text x="300" y="-2500" font-size="69.8324" fill="#3dd68c" stroke="none">4157.1</text>
+<text x="700" y="-2500" font-size="69.8324" fill="#3dd68c" stroke="none">4241.3</text>
+<text x="-100" y="-2415" font-size="69.8324" fill="#3dd68c" stroke="none">T14</text>
+<text x="300" y="-2415" font-size="69.8324" fill="#3dd68c" stroke="none">4489.6</text>
+<text x="700" y="-2415" font-size="69.8324" fill="#3dd68c" stroke="none">4573.8</text>
+<text x="-100" y="-2330" font-size="69.8324" fill="#3dd68c" stroke="none">T15</text>
+<text x="300" y="-2330" font-size="69.8324" fill="#3dd68c" stroke="none">4822.2</text>
+<text x="700" y="-2330" font-size="69.8324" fill="#3dd68c" stroke="none">4906.4</text>
+<text x="-100" y="-2245" font-size="69.8324" fill="#3dd68c" stroke="none">T16</text>
+<text x="300" y="-2245" font-size="69.8324" fill="#3dd68c" stroke="none">5154.7</text>
+<text x="700" y="-2245" font-size="69.8324" fill="#3dd68c" stroke="none">5238.9</text>
+<text x="2900" y="-1050" font-size="62.8492" fill="#3dd68c" stroke="none">STRINGER S1  C250x30 GALV  MAKE 2 (1 AS SHOWN, 1 OPP HAND)</text>
+<text x="2900" y="-955" font-size="62.8492" fill="#3dd68c" stroke="none">OVERALL CUT LENGTH 5488  (LEVEL CUT BTM, PLUMB CUT TOP)</text>
+<text x="2900" y="-860" font-size="62.8492" fill="#3dd68c" stroke="none">17 RISERS @ 179.41 = 3050 F/F, 16 GOINGS @ 280</text>
+<text x="2900" y="-765" font-size="62.8492" fill="#3dd68c" stroke="none">SLOPE 32.65 DEG, TREAD PITCH 332.55 ALONG SLOPE</text>
+<text x="2900" y="-670" font-size="62.8492" fill="#3dd68c" stroke="none">32x DIA 18 THRU WEB FOR M16, 2 PER CLIP @ 100 HORIZ</text>
+<text x="2900" y="-575" font-size="62.8492" fill="#3dd68c" stroke="none">16 SETS @ 280 HORIZ / 179.41 VERT</text>
+<text x="2900" y="-480" font-size="62.8492" fill="#3dd68c" stroke="none">CLIPS L76x76x6.4 x 230 LG, HOLES 45 GA, 65 FROM ENDS</text>
+<text x="2900" y="-385" font-size="62.8492" fill="#3dd68c" stroke="none">TREAD 32 DP ASSUMED: TOP OF CLIP 32 BELOW NOSING</text>
+<text x="2900" y="-290" font-size="62.8492" fill="#3dd68c" stroke="none">END CONNECTIONS PER EOR - NOT SHOWN</text>
+<text x="2900" y="-195" font-size="62.8492" fill="#3dd68c" stroke="none">HOT-DIP GALV AFTER FAB, VENT/DRAIN HOLES AS REQ</text>
+<text x="2900" y="-100" font-size="62.8492" fill="#3dd68c" stroke="none">MASS (BLACK): 164 kg EA GROSS, 327 kg PAIR</text>
+</g>
+<g id="Reference" stroke="#8a8a8a" stroke-dasharray="60,30">
+<path d="M0,-147.4118L280,-147.4118L280,-179.4118L0,-179.4118L0,-147.4118Z"/>
+<path d="M280,-326.8235L560,-326.8235L560,-358.8235L280,-358.8235L280,-326.8235Z"/>
+<path d="M560,-506.2353L840,-506.2353L840,-538.2353L560,-538.2353L560,-506.2353Z"/>
+<path d="M840,-685.6471L1120,-685.6471L1120,-717.6471L840,-717.6471L840,-685.6471Z"/>
+<path d="M1120,-865.0588L1400,-865.0588L1400,-897.0588L1120,-897.0588L1120,-865.0588Z"/>
+<path d="M1400,-1044.4706L1680,-1044.4706L1680,-1076.4706L1400,-1076.4706L1400,-1044.4706Z"/>
+<path d="M1680,-1223.8824L1960,-1223.8824L1960,-1255.8824L1680,-1255.8824L1680,-1223.8824Z"/>
+<path d="M1960,-1403.2941L2240,-1403.2941L2240,-1435.2941L1960,-1435.2941L1960,-1403.2941Z"/>
+<path d="M2240,-1582.7059L2520,-1582.7059L2520,-1614.7059L2240,-1614.7059L2240,-1582.7059Z"/>
+<path d="M2520,-1762.1176L2800,-1762.1176L2800,-1794.1176L2520,-1794.1176L2520,-1762.1176Z"/>
+<path d="M2800,-1941.5294L3080,-1941.5294L3080,-1973.5294L2800,-1973.5294L2800,-1941.5294Z"/>
+<path d="M3080,-2120.9412L3360,-2120.9412L3360,-2152.9412L3080,-2152.9412L3080,-2120.9412Z"/>
+<path d="M3360,-2300.3529L3640,-2300.3529L3640,-2332.3529L3360,-2332.3529L3360,-2300.3529Z"/>
+<path d="M3640,-2479.7647L3920,-2479.7647L3920,-2511.7647L3640,-2511.7647L3640,-2479.7647Z"/>
+<path d="M3920,-2659.1765L4200,-2659.1765L4200,-2691.1765L3920,-2691.1765L3920,-2659.1765Z"/>
+<path d="M4200,-2838.5882L4480,-2838.5882L4480,-2870.5882L4200,-2870.5882L4200,-2838.5882Z"/>
+<path d="M0,-179.4118L4480,-3050"/>
+<path d="M-900,0L600,0"/>
+<path d="M4480,-3050L5250,-3050"/>
+</g>
+<g id="Clips" stroke="#2a9d8f" stroke-dasharray="30,20">
+<path d="M25,-71.4118L255,-71.4118L255,-147.4118L25,-147.4118L25,-71.4118Z"/>
+<path d="M305,-250.8235L535,-250.8235L535,-326.8235L305,-326.8235L305,-250.8235Z"/>
+<path d="M585,-430.2353L815,-430.2353L815,-506.2353L585,-506.2353L585,-430.2353Z"/>
+<path d="M865,-609.6471L1095,-609.6471L1095,-685.6471L865,-685.6471L865,-609.6471Z"/>
+<path d="M1145,-789.0588L1375,-789.0588L1375,-865.0588L1145,-865.0588L1145,-789.0588Z"/>
+<path d="M1425,-968.4706L1655,-968.4706L1655,-1044.4706L1425,-1044.4706L1425,-968.4706Z"/>
+<path d="M1705,-1147.8824L1935,-1147.8824L1935,-1223.8824L1705,-1223.8824L1705,-1147.8824Z"/>
+<path d="M1985,-1327.2941L2215,-1327.2941L2215,-1403.2941L1985,-1403.2941L1985,-1327.2941Z"/>
+<path d="M2265,-1506.7059L2495,-1506.7059L2495,-1582.7059L2265,-1582.7059L2265,-1506.7059Z"/>
+<path d="M2545,-1686.1176L2775,-1686.1176L2775,-1762.1176L2545,-1762.1176L2545,-1686.1176Z"/>
+<path d="M2825,-1865.5294L3055,-1865.5294L3055,-1941.5294L2825,-1941.5294L2825,-1865.5294Z"/>
+<path d="M3105,-2044.9412L3335,-2044.9412L3335,-2120.9412L3105,-2120.9412L3105,-2044.9412Z"/>
+<path d="M3385,-2224.3529L3615,-2224.3529L3615,-2300.3529L3385,-2300.3529L3385,-2224.3529Z"/>
+<path d="M3665,-2403.7647L3895,-2403.7647L3895,-2479.7647L3665,-2479.7647L3665,-2403.7647Z"/>
+<path d="M3945,-2583.1765L4175,-2583.1765L4175,-2659.1765L3945,-2659.1765L3945,-2583.1765Z"/>
+<path d="M4225,-2762.5882L4455,-2762.5882L4455,-2838.5882L4225,-2838.5882L4225,-2762.5882Z"/>
+</g>
+<g id="Sheet" stroke="#8b847a">
+<path d="M-2025,1645L6375,1645L6375,-4295L-2025,-4295L-2025,1645Z"/>
+<path d="M-1825,1445L6175,1445L6175,-4095L-1825,-4095L-1825,1445Z"/>
+<path d="M2775,1445L2775,765"/>
+<path d="M2775,765L6175,765"/>
+<path d="M2775,1045L6175,1045"/>
+<path d="M2775,1245L6175,1245"/>
+<text x="2805" y="825" font-size="50.2793" fill="#8b847a" stroke="none">TITLE</text>
+<text x="2805" y="1001" font-size="167.5978" fill="#8b847a" stroke="none">EGRESS STAIR - STRINGER S1 (C250x30)</text>
+<text x="2805" y="1105" font-size="50.2793" fill="#8b847a" stroke="none">DRAWN BY</text>
+<path d="M3975,1245L3975,1045"/>
+<text x="4005" y="1105" font-size="50.2793" fill="#8b847a" stroke="none">DATE</text>
+<text x="4005" y="1201" font-size="89.3855" fill="#8b847a" stroke="none">2026-12-14</text>
+<path d="M4975,1245L4975,1045"/>
+<text x="5005" y="1105" font-size="50.2793" fill="#8b847a" stroke="none">MATERIAL</text>
+<text x="5005" y="1201" font-size="89.3855" fill="#8b847a" stroke="none">C250x30 HDG</text>
+<text x="2805" y="1305" font-size="50.2793" fill="#8b847a" stroke="none">SCALE</text>
+<text x="2805" y="1401" font-size="89.3855" fill="#8b847a" stroke="none">1:20</text>
+<path d="M3575,1445L3575,1245"/>
+<text x="3605" y="1305" font-size="50.2793" fill="#8b847a" stroke="none">SHEET</text>
+<text x="3605" y="1401" font-size="89.3855" fill="#8b847a" stroke="none">A3</text>
+<path d="M4175,1445L4175,1245"/>
+<text x="4205" y="1305" font-size="50.2793" fill="#8b847a" stroke="none">UNITS</text>
+<text x="4205" y="1401" font-size="89.3855" fill="#8b847a" stroke="none">mm</text>
+<path d="M4775,1445L4775,1245"/>
+<text x="4805" y="1305" font-size="50.2793" fill="#8b847a" stroke="none">DRAWING NO.</text>
+<text x="4805" y="1401" font-size="89.3855" fill="#8b847a" stroke="none">ST-S1</text>
+</g>
+</svg>
