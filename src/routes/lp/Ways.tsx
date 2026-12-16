@@ -17,9 +17,9 @@ export function Ways({ wide }: { wide: boolean }) {
       <li>
         <div className="dr-way-name">
           <h3>See it work</h3>
-          <span>A real run, 36 seconds</span>
+          <span>A real session, about 2 minutes</span>
         </div>
-        <p>Drafter drawing a steel stair stringer from a typed job description, with every clip hole, the cut length and the weight.</p>
+        <p>Drafter draws a gate panel for the waterjet and an approval drawing, then models a machined bearing block in 3D and puts it on a sheet.</p>
         {/* a plain link to the file: /demo is a static page, not a route in this app */}
         <a className="dr-btn dr-btn-ghost" href="/demo/index.html">
           Watch the demo

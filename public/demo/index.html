@@ -3,26 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drafter at work · Draftrig</title>
-<meta name="description" content="Drafter, the AI drafting assistant in Draftrig, drawing a steel stair stringer from a typed job description.">
+<title>Draftrig in use · Draftrig</title>
+<meta name="description" content="Draftrig in use: Drafter draws a waterjet gate panel from a quote request, then models a machined bearing block in 3D and draws it on a sheet.">
 <meta property="og:type" content="video.other">
 <meta property="og:url" content="https://draftrig.com/demo/">
-<meta property="og:title" content="Drafter at work · Draftrig">
-<meta property="og:description" content="A steel stair stringer, drawn by Drafter from a typed job description.">
+<meta property="og:title" content="Draftrig in use">
+<meta property="og:description" content="A gate panel for the waterjet and a machined bearing block in 3D, each from a typed description.">
 <meta property="og:image" content="https://draftrig.com/demo/og.jpg">
-<meta property="og:video" content="https://draftrig.com/demo/recording.mp4">
+<meta property="og:video" content="https://draftrig.com/demo/part1.mp4">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  /* edge to edge: on a wide screen the recording covers it (it is nearly the
-     same shape, so almost nothing is cropped); on a tall phone it fits the
-     width instead, so none of the app is cut off */
+  /* edge to edge: on a wide screen the film covers it; on a tall phone it fits the width, so none of the app is cut off */
   video { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; object-fit: cover; background: #000; }
+  video[hidden] { display: none; }
   @media (max-aspect-ratio: 4/3) { video { object-fit: contain; } }
 </style>
 </head>
 <body>
-  <video src="/demo/recording.mp4" poster="/demo/poster.jpg" autoplay muted loop playsinline controls preload="auto" aria-label="Drafter, the AI drafting assistant in Draftrig, drawing a steel stair stringer"></video>
+  <!-- One session in Draftrig, in two files (the host takes nothing over 25 MB): played back to back, the next one loaded while this one plays. -->
+  <video id="p1" src="/demo/part1.mp4" poster="/demo/session.jpg" autoplay muted playsinline controls preload="auto" aria-label="Draftrig in use: Drafter draws a waterjet gate panel and an approval drawing"></video>
+  <video id="p2" src="/demo/part2.mp4" muted playsinline controls preload="auto" hidden aria-label="Draftrig in use: Drafter models a bearing block in 3D and draws it on a sheet"></video>
+  <script>
+    const parts = [document.getElementById('p1'), document.getElementById('p2')]
+    parts.forEach((v, i) => {
+      v.addEventListener('ended', () => {
+        const next = parts[(i + 1) % parts.length]
+        next.muted = v.muted
+        next.volume = v.volume
+        next.currentTime = 0
+        next.hidden = false
+        v.hidden = true
+        next.play().catch(() => {})
+      })
+    })
+  </script>
 </body>
 </html>

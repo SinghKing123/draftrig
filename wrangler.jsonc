@@ -27,8 +27,9 @@
     // Everything except the API is a static file, so the Worker is skipped
     // entirely for it. Only /api/* reaches the script below, which is what
     // keeps the assistant's endpoint from being swallowed by the SPA
-    // fallback above. The demo video also goes through it, to answer the
-    // byte-range requests Safari needs before it will play a video.
-    "run_worker_first": ["/api/*", "/demo/recording.mp4"]
+    // fallback above. The demo page's files also go through it, so its
+    // videos can answer the byte-range requests Safari needs before it
+    // will play one; everything else there is passed straight to the assets.
+    "run_worker_first": ["/api/*", "/demo/*"]
   }
 }
