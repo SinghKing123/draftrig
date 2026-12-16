@@ -35,11 +35,13 @@ interface Env extends ApiEnv {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: { waitUntil: (work: Promise<unknown>) => void }): Promise<Response> {
     const { pathname } = new URL(request.url)
     if (pathname.startsWith('/api/')) {
       const who = request.headers.get('cf-connecting-ip') ?? 'unknown'
-      return handleApi(request, env, who)
+      /* waitUntil lets a streamed round settle its credits even when the
+         program that asked for it has gone away. */
+      return handleApi(request, env, who, false, (work) => ctx.waitUntil(work))
     }
     // Videos come through here (run_worker_first in wrangler.jsonc) so that
     // Safari can ask for byte ranges, which the static assets do not answer.

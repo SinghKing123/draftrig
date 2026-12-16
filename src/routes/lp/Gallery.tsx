@@ -82,10 +82,12 @@ const SHOTS: Shot[] = [
   },
 ]
 
-export function Gallery() {
+/** `ids` picks and orders a few of them; without it, all ten. */
+export function Gallery({ ids }: { ids?: string[] } = {}) {
+  const shots = ids ? ids.map((id) => SHOTS.find((s) => s.id === id)).filter((s): s is Shot => Boolean(s)) : SHOTS
   return (
-    <div className="dr-gal">
-      {SHOTS.map((s) => (
+    <div className="dr-gal" data-few={ids ? shots.length : undefined}>
+      {shots.map((s) => (
         // Each frame opens the build in it: the editor on a computer, the
         // build sheet on a phone.
         <Link className="dr-gal-item" key={s.id} to={`/app?start=${s.id}`}>

@@ -1,0 +1,69 @@
+/* Ask Drafter (routes/Ask.tsx). The front page's paper and ink, so light
+   and dark follow the same switch, and a single column that reads on a
+   phone as well as on a desk. */
+
+.ask { min-height: 100dvh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink-0); }
+.ask-nav { border-bottom: 1px solid var(--rule); }
+.ask-title { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: var(--ink-2); padding-left: 12px; border-left: 1px solid var(--rule-2); }
+
+/* --- nothing asked yet --- */
+.ask-start { flex: 1; width: min(720px, 100% - 2 * var(--gut, 20px)); margin: 0 auto; padding: clamp(48px, 16vh, 170px) 0 48px; }
+.ask-start h1 { margin: 0; font-size: clamp(38px, 6vw, 64px); letter-spacing: -0.03em; line-height: 1.02; }
+.ask-lede { margin: 14px 0 28px; color: var(--ink-1); font-size: 18px; line-height: 1.5; }
+.ask-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.ask-ideas button {
+  padding: 8px 13px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--paper-1);
+  color: var(--ink-1); font-size: 14px; text-align: left; cursor: pointer; transition: color 0.16s, border-color 0.16s;
+}
+.ask-ideas button:hover { color: var(--ink-0); border-color: var(--rule-3); }
+
+/* --- the box --- */
+.ask-compose {
+  display: flex; align-items: flex-end; gap: 10px; padding: 10px 10px 10px 16px;
+  border: 1px solid var(--rule-2); border-radius: 16px; background: var(--paper-1); box-shadow: var(--lift, none);
+}
+.ask-compose:focus-within { border-color: var(--sel); box-shadow: 0 0 0 3px var(--sel-dim); }
+.ask-compose textarea {
+  flex: 1; min-height: 26px; max-height: 220px; resize: none; border: 0; outline: 0; background: none;
+  color: var(--ink-0); font: inherit; font-size: 16px; line-height: 1.5; padding: 4px 0;
+}
+/* The box around it shows the focus; a second ring inside it would be noise. */
+.ask .ask-compose textarea:focus-visible { outline: none; }
+.ask-compose textarea::placeholder { color: var(--ink-3); }
+.ask-compose button:disabled { opacity: 0.45; cursor: default; translate: none; box-shadow: none; }
+
+/* --- the conversation --- */
+.ask-talk { flex: 1; display: flex; flex-direction: column; width: min(760px, 100% - 2 * var(--gut, 20px)); margin: 0 auto; }
+.ask-log { flex: 1; padding: 28px 0 8px; display: flex; flex-direction: column; gap: 18px; }
+.ask-q {
+  align-self: flex-end; max-width: 85%; padding: 10px 15px; border-radius: 16px 16px 4px 16px;
+  background: var(--paper-2); border: 1px solid var(--rule); white-space: pre-wrap; font-size: 16px; line-height: 1.5;
+}
+.ask-a { font-size: 16px; line-height: 1.6; color: var(--ink-0); }
+.ask-a p, .ask-a ul, .ask-a ol, .ask-a pre, .ask-a h3 { margin: 0 0 12px; }
+.ask-a > :last-child { margin-bottom: 0; }
+.ask-a ul, .ask-a ol { padding-left: 22px; }
+.ask-a li + li { margin-top: 4px; }
+.ask-a h3 { font-size: 16px; font-weight: 650; }
+.ask-a code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.9em; padding: 1px 5px; border-radius: 5px; background: var(--paper-2); }
+.ask-a pre {
+  overflow-x: auto; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--rule);
+  background: var(--paper-2); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13.5px; line-height: 1.5;
+}
+.ask-wait { color: var(--ink-2); }
+.ask-trouble {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  margin-top: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--bad);
+  background: var(--bad-dim); color: var(--ink-0); font-size: 15px;
+}
+.ask-foot {
+  position: sticky; bottom: 0; padding: 12px 0 14px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent), var(--paper) 28%);
+}
+.ask-meta { margin: 8px 4px 0; color: var(--ink-2); font-size: 12.5px; }
+
+@media (max-width: 899px) {
+  .ask-start { padding-top: 40px; }
+  .ask-q { max-width: 92%; }
+  .ask-title { display: none; }
+}

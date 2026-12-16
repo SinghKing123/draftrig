@@ -11,12 +11,14 @@
  *   POST /api/billing/checkout   start a Pro subscription
  *   POST /api/billing/portal     manage one
  *   POST /api/billing/webhook    Stripe reporting what happened
+ *   POST /api/cad/drafter        the desktop program's Drafter: Pro only, streamed (see ./cad)
  */
 
 import type { Account, ChatMessage, DrafterError, DrafterHealth, DrafterReply, DrafterRequest } from '../drafter/protocol'
 import { ACCOUNT_ROUTE, BILLING_ROUTE, DEFAULT_MODEL, DRAFTER_ROUTE } from '../drafter/protocol'
 import { claudeModel, completeClaude } from './anthropic'
 import { billingReady, checkout, portal, webhook, type BillingConfig } from './billing'
+import { CAD_DRAFTER_ROUTE, cadRound } from './cad'
 import { complete as completeGroq, health as groqHealth, overLimit, rateLimited } from './groq'
 import { creditsFor, lookup, metered, plans, reserve, settle, tokensFor, type UsageConfig } from './usage'
 
@@ -63,7 +65,13 @@ const bearer = (request: Request): string | null => {
 const when = (iso: string, period: 'day' | 'month'): string =>
   period === 'day' ? 'tomorrow' : `on ${new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`
 
-export async function handleApi(request: Request, env: ApiEnv, who: string, dev = false): Promise<Response> {
+export async function handleApi(
+  request: Request,
+  env: ApiEnv,
+  who: string,
+  dev = false,
+  waitUntil?: (work: Promise<unknown>) => void,
+): Promise<Response> {
   const url = new URL(request.url)
   const path = url.pathname.replace(/\/+$/, '')
   const usage: UsageConfig = {
@@ -199,6 +207,15 @@ export async function handleApi(request: Request, env: ApiEnv, who: string, dev 
     return json({ ...reply, credits, account: after ?? { ...found.account, used: found.account.used + credits } } satisfies DrafterReply, 200)
   }
 
+  /* ---- the desktop program's Drafter ---- */
+  if (path === CAD_DRAFTER_ROUTE && request.method === 'POST') {
+    /* Claude only: the program speaks the Messages API, and a key nobody
+       is counting is not put on the internet. */
+    if (!env.ANTHROPIC_API_KEY || !open) return fail('Drafter is not open on this server yet.', 503, 'unconfigured')
+    if (overLimit(who)) return rateLimited()
+    return cadRound(request, bearer(request), { key: env.ANTHROPIC_API_KEY, usage, who, waitUntil })
+  }
+
   /* ---- Pro ---- */
   if (path === `${BILLING_ROUTE}/webhook` && request.method === 'POST') return webhook(request, billing)
 
@@ -209,6 +226,6 @@ export async function handleApi(request: Request, env: ApiEnv, who: string, dev 
     return path.endsWith('/checkout') ? checkout(found.sub, url.origin, billing) : portal(found.sub, url.origin, billing)
   }
 
-  if (path === DRAFTER_ROUTE || path === ACCOUNT_ROUTE) return fail('Method not allowed.', 405)
+  if (path === DRAFTER_ROUTE || path === ACCOUNT_ROUTE || path === CAD_DRAFTER_ROUTE) return fail('Method not allowed.', 405)
   return fail('Not found.', 404)
 }

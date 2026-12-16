@@ -38,14 +38,14 @@ export const BRAND = {
     blueDeep: '#0050DC',
   },
 
-  tagline: 'Build anything. Buy nothing.',
+  tagline: 'The CAD program you talk to.',
 
   description:
-    'Design machines in 3D with real parts. Wire them up and switch them on before you order anything.',
+    'CAD for drawings and 3D parts, with Drafter: describe the part, and it is drawn to size, dimensioned, modelled and checked.',
 
-  short: 'Build it in 3D before you order the parts.',
+  short: 'Describe the part. Drafter draws it.',
 
-  support: 'hello@draftrig.com',
+  support: 'alekaysinghdraftrig@gmail.com',
 
   /** The public repository. The front page links it from the nav and the footer. */
   social: {

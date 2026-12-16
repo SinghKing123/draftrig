@@ -65,6 +65,18 @@ function drafterDevApi(env: Record<string, string>): Plugin {
             const out = await handleApi(request, apiEnv, req.socket.remoteAddress ?? 'local', true)
             res.statusCode = out.status
             out.headers.forEach((v, k) => res.setHeader(k, v))
+            /* Streamed replies (the desktop Drafter) are passed on as they come. */
+            if (out.body && (out.headers.get('content-type') ?? '').startsWith('text/event-stream')) {
+              const reader = out.body.getReader()
+              res.on('close', () => void reader.cancel())
+              for (;;) {
+                const { done, value } = await reader.read()
+                if (done) break
+                res.write(Buffer.from(value))
+              }
+              res.end()
+              return
+            }
             res.end(Buffer.from(await out.arrayBuffer()))
           } catch (err) {
             res.statusCode = 500

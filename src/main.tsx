@@ -11,6 +11,7 @@ import '@/styles/lp.css'
 import '@/styles/rig.css'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { Root } from '@/routes/Root'
+import { Landing } from '@/routes/Landing'
 import { SignIn } from '@/routes/SignIn'
 import { ConfirmEmail } from '@/routes/ConfirmEmail'
 import { LogoMark } from '@/ui/Logo'
@@ -58,6 +59,9 @@ const Short = import.meta.env.DEV ? lazy(() => import('@/routes/Short')) : null
 /** The demo-video adverts, filmed by tools/make-reel.mjs. Development only. */
 const Promo = import.meta.env.DEV ? lazy(() => import('@/routes/Promo')) : null
 
+
+/** Drafter on its own, with nothing of the editor in its chunk. */
+const Ask = lazy(() => import('@/routes/Ask'))
 const Dashboard = lazy(() => import('@/routes/Dashboard').then((m) => ({ default: m.Dashboard })))
 
 /**
@@ -127,6 +131,8 @@ function ThemeByRoute() {
   const theme = useTheme((s) => s.theme)
   useEffect(() => {
     const editor = pathname.startsWith('/app')
+    /* The front page or the dashboard may have changed the choice since the editor last looked. */
+    if (editor) useTheme.getState().sync()
     const root = document.documentElement
     root.dataset.surface = editor ? 'dark' : 'light'
     if (editor) root.dataset.theme = theme
@@ -167,6 +173,10 @@ createRoot(el).render(
           {Reel ? (
             <Route path="/reel" element={<Suspense fallback={null}><Reel /></Suspense>} />
           ) : null}
+          {/* Drafter on its own: no editor, so a phone can use it too. */}
+          <Route path="/drafter" element={<Suspense fallback={<div className="root-wait" />}><Ask /></Suspense>} />
+          {/* The Windows download is a section of the front page; this address lands on it. */}
+          <Route path="/desktop" element={<Landing />} />
           <Route path="/signin" element={<SignIn />} />
           <Route
             path="/auth/callback"

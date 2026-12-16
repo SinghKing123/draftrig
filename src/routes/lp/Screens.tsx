@@ -2,72 +2,54 @@ import { useEffect, useRef, useState } from 'react'
 import { REDUCED, useMedia } from '@/ui/motion'
 
 /**
- * One frame of the editor at a time, naming the workspace it is in.
+ * One frame of the program at a time, naming the workspace it is in.
  *
- * This replaced a carousel of eight builds, which was the right
- * material in the wrong vessel: a slide of a 1600-pixel editor frame
- * across the full measure is a big picture, and a column of big
- * pictures is the thing this page keeps being accused of. Half the
- * measure, and a tab strip that says Build, Wire, Code, Inspect, BOM,
- * Checks, turns the same pictures into an index of the product.
+ * Drawing, 3D and Sheet, each filmed in a light and a dark theme so the
+ * frame follows the page's. Half the measure and behind a tab strip, so
+ * the pictures read as an index of the program rather than a slideshow.
  *
- * It moves on its own because the strip is the point — a reader who
- * never clicks should still see that there are six of these — and it
- * stops moving the moment somebody chooses a tab, because after that
- * the thing on screen is their choice and not ours.
+ * It moves on its own so a reader who never clicks still sees there are
+ * three, and stops the moment somebody chooses a tab.
  */
 
 interface Screen {
   /** The workspace or panel, as the editor labels it. */
   tab: string
   src: string
+  /** The same frame on a dark ground, where there is one. */
+  dark?: string
   name: string
   alt: string
 }
 
 const SCREENS: Screen[] = [
   {
-    tab: 'Build',
-    src: '/shots/ui/ui-router.jpg',
-    name: 'CNC router',
-    alt: 'A gantry CNC router in the Draftrig editor, with its spindle selected and the inspector open',
+    tab: 'Drawing',
+    src: '/shots/cad/drawing-light.jpg',
+    dark: '/shots/cad/drawing-dark.jpg',
+    name: 'NEMA 23 motor plate',
+    alt: 'A NEMA 23 motor plate drawn and dimensioned in Draftrig: the bolt square, the pilot bore and four mounting slots',
   },
   {
-    tab: 'Wire',
-    src: '/shots/ui/ui-wire.jpg',
-    name: 'Eight-bit machine',
-    alt: 'The Draftrig editor in Wire mode: four breadboards joined by hundreds of coloured jumpers',
+    tab: '3D',
+    src: '/shots/cad/part-light.jpg',
+    dark: '/shots/cad/part-dark.jpg',
+    name: 'Mounting block',
+    alt: 'A mounting block modelled in Draftrig: a base with rounded corners, eight bolt holes and a bored boss, beside the list of features that make it',
   },
   {
-    tab: 'Code',
-    src: '/shots/ui/ui-code.jpg',
-    name: 'ESP32 sensor node',
-    alt: 'The Draftrig code workspace: a sketch for an ESP32 reading a gas sensor onto a bar of LEDs',
-  },
-  {
-    tab: 'Inspect',
-    src: '/shots/ui/ui-simulator.jpg',
-    name: 'Motion simulator',
-    alt: 'The Draftrig editor with one leg of a motion simulator selected and the properties panel showing what it can push',
-  },
-  {
-    tab: 'BOM',
-    src: '/shots/cine-ui-bom.jpg',
-    name: 'Bartop arcade cabinet',
-    alt: 'The Draftrig bill of materials panel beside an arcade cabinet, listing each part with its mass and price',
-  },
-  {
-    tab: 'Checks',
-    src: '/shots/ui/ui-theatre.jpg',
-    name: 'Home theatre',
-    alt: 'The Draftrig editor showing a home theatre with the AV receiver selected and its load in the properties panel',
+    tab: 'Sheet',
+    src: '/shots/cad/sheet-light.jpg',
+    dark: '/shots/cad/sheet-dark.jpg',
+    name: 'Mounting block, A3 at 1:1',
+    alt: 'Top, front and side views of the mounting block with hidden edges, dimensions and a title block on an A3 sheet',
   },
 ]
 
 /** Long enough to look at the frame, short enough to see it is a set. */
 const DWELL = 4200
 
-export function Screens() {
+export function Screens({ dark = false }: { dark?: boolean }) {
   const reduced = useMedia(REDUCED)
   const [at, setAt] = useState(0)
   const [held, setHeld] = useState(false)
@@ -94,7 +76,7 @@ export function Screens() {
       onFocusCapture={() => setHeld(true)}
       onBlurCapture={() => setHeld(false)}
     >
-      <div className="dr-screens-tabs" role="tablist" aria-label="Editor workspaces">
+      <div className="dr-screens-tabs" role="tablist" aria-label="Workspaces">
         {SCREENS.map((s, i) => (
           <button
             key={s.tab}
@@ -112,8 +94,8 @@ export function Screens() {
       <div className="dr-screens-stage">
         {SCREENS.map((s, i) => (
           <img
-            key={s.src}
-            src={s.src}
+            key={s.tab}
+            src={dark && s.dark ? s.dark : s.src}
             alt={s.alt}
             width={1600}
             height={1000}

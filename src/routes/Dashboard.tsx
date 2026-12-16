@@ -16,6 +16,7 @@ import { STARTERS, type Starter } from '@/io/starters'
 import { StartPanel } from '@/ui/StartPanel'
 import { AI_ENABLED } from '@/ai/assistant'
 import { isPhone } from '@/ui/device'
+import { useAccount } from '@/state/account'
 
 /**
  * The dashboard.
@@ -283,6 +284,18 @@ export function Dashboard() {
    */
   const [phone] = useState(isPhone)
   const front: Section = phone ? 'home' : 'chat'
+
+  /* `?plans` opens the plans dialog: where the desktop program's
+     "Get Pro" lands. */
+  useEffect(() => {
+    if (!params.has('plans')) return
+    useAccount.getState().openPlans()
+    const rest = new URLSearchParams(params)
+    rest.delete('plans')
+    setParams(rest, { replace: true })
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const section = (SECTIONS.find((s) => s.id === params.get('s'))?.id
     ?? (params.get('s') === 'account' ? 'account' : front)) as Section

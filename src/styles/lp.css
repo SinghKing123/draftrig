@@ -2012,3 +2012,202 @@
   .dr-nav-end .dr-link { min-height: 44px; padding-inline: 9px; }
   .dr-nav-end .dr-theme { width: 42px; height: 44px; }
 }
+
+/* ------------------------------------------------------------------ */
+/* The ways in: browser, Windows, Drafter. Rows on a rule, like a spec  */
+/* sheet, not three cards. See lp/Ways.tsx.                            */
+/* ------------------------------------------------------------------ */
+.dr-ways {
+  list-style: none;
+  margin: clamp(30px, 5vh, 52px) auto 0;
+  padding: 0;
+  max-width: 980px;
+  text-align: left;
+  border-top: 1px solid var(--rule-2);
+}
+.dr-ways li {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.9fr) 2fr auto;
+  align-items: center;
+  gap: 14px 32px;
+  padding: 22px 4px;
+  border-bottom: 1px solid var(--rule-2);
+}
+.dr-way-name h3 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-0); }
+.dr-way-name span { display: block; margin-top: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; color: var(--ink-2); }
+.dr-ways p { margin: 0; color: var(--ink-1); font-size: 16px; line-height: 1.5; max-width: 52ch; }
+.dr-end .dr-ways p { margin: 0; }
+.dr-ways .dr-btn { justify-self: end; white-space: nowrap; min-width: 168px; justify-content: center; }
+.dr-way-soon { opacity: 0.6; cursor: default; pointer-events: none; }
+#desktop, #get { scroll-margin-top: 72px; }
+@media (max-width: 899px) {
+  .dr-ways li { grid-template-columns: 1fr; gap: 10px; padding: 20px 2px; }
+  .dr-ways .dr-btn { justify-self: stretch; }
+}
+
+/* ============================================================
+   The CAD front page (December 2026): the hero film of a real
+   Drafter run, three jobs worked out live, the program's
+   workspaces with a plain list of what it does, and a single row
+   of the builder's machines. See Landing.tsx, lp/CadFilm.tsx and
+   lp/Jobs.tsx.
+   ============================================================ */
+
+/* --- hero --- */
+.cad-hero-copy h1 { max-width: none; }
+.cad-hero-copy .dr-hero-sub { max-width: 46ch; }
+@media (min-width: 900px) {
+  .cad-hero-copy .dr-hero-sub { margin-top: 18px; }
+}
+
+/* The film is of a dark program, so its well is dark in both themes. */
+.cf { margin: 0; }
+.cf-film {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #0f0f0f;
+  aspect-ratio: 16 / 9;
+  box-shadow: 0 0 0 1px rgba(20, 17, 13, 0.12), 0 14px 34px -14px rgba(20, 17, 13, 0.3), 0 44px 90px -44px rgba(20, 17, 13, 0.45);
+}
+.cf-film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cf-film button { position: absolute; display: grid; place-items: center; border: 0; color: #fff; cursor: pointer; }
+.cf-small {
+  right: 12px; bottom: 12px; width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55); opacity: 0; transition: opacity 160ms;
+}
+.cf-film:hover .cf-small, .cf-small:focus-visible { opacity: 1; }
+.cf-big {
+  left: 50%; top: 50%; translate: -50% -50%;
+  width: 68px; height: 68px; border-radius: 50%;
+  background: rgba(10, 20, 30, 0.72);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+.cf-big svg { translate: 2px 0; }
+@media (hover: none) { .cf-small { width: 44px; height: 44px; right: 6px; bottom: 6px; opacity: 0.75; } }
+.cf-cap {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px;
+  padding: 12px 2px 0; font-size: 14px; color: var(--ink-2);
+}
+.cf-cap a { color: var(--ink-0); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.cf-cap a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dr[data-theme='dark'] .cf-film { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 30px 80px -30px rgba(0, 0, 0, 0.8); }
+
+/* --- the jobs --- */
+.jb-list { border-top: 1px solid var(--rule-2); }
+.jb { scroll-margin-top: 72px; }
+.jb .dr-bench-copy h3 { font-size: clamp(24px, 2.4vw, 34px); font-weight: 700; letter-spacing: -0.03em; }
+.jb .dr-bench-copy > p { max-width: 46ch; }
+
+/* The sentence, in the bar the program sends to Drafter. */
+.jb-ask {
+  margin-top: 20px;
+  padding: 11px 14px 12px;
+  border: 1px solid var(--rule-2);
+  border-radius: 12px;
+  background: var(--paper-1);
+  box-shadow: 0 1px 2px rgba(20, 17, 13, 0.04);
+}
+.jb-ask-who {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--sel);
+}
+.jb-ask p { margin: 5px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink-0); }
+
+.jb-ctls { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; max-width: 420px; }
+.jb-ctls .dr-ctl { margin-top: 0; max-width: none; }
+.jb-seg-wrap { display: flex; align-items: center; gap: 12px; }
+.jb-seg-label { flex: none; width: 82px; font-size: 13px; color: var(--ink-2); }
+.jb-seg {
+  display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px;
+  border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper-2);
+}
+.jb-seg button {
+  min-height: 32px; padding: 0 11px; border: 0; border-radius: 7px; background: none; cursor: pointer;
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; color: var(--ink-2);
+  font-variant-numeric: tabular-nums; transition: color 0.15s, background 0.15s;
+}
+.jb-seg button:hover { color: var(--ink-0); }
+.jb-seg button[aria-checked='true'] { background: var(--paper-1); color: var(--ink-0); box-shadow: inset 0 0 0 1px var(--rule-2), 0 1px 2px rgba(20, 17, 13, 0.06); }
+
+/* The drawing, on the program's own grid. */
+.jb-plate { margin: 0; border-radius: var(--r); box-shadow: var(--lift); border-color: var(--rule); }
+.jb-ink {
+  display: block; width: 100%; height: auto;
+  background-color: var(--paper-1);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--rule) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--rule) 70%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.jb-ink path, .jb-ink circle { vector-effect: non-scaling-stroke; }
+.jb-out { fill: none; stroke: var(--ink-0); stroke-width: 1.7; stroke-linejoin: round; }
+.jb-con { fill: none; stroke: var(--ink-3); stroke-width: 1.1; stroke-dasharray: 9 6; }
+.jb-cen { fill: none; stroke: var(--bad); stroke-width: 0.9; stroke-dasharray: 16 4 3 4; opacity: 0.75; }
+.jb-dim { fill: none; stroke: var(--live); stroke-width: 1; }
+.jb-ext { fill: none; stroke: var(--live); stroke-width: 0.8; opacity: 0.55; }
+.jb-arrow { fill: var(--live); stroke: none; }
+.jb-ink text {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 13px; font-weight: 500; letter-spacing: 0.02em;
+  white-space: pre;
+  paint-order: stroke; stroke: var(--paper-1); stroke-width: 4px; stroke-linejoin: round;
+}
+.jb-ink .jb-dimt { fill: var(--live); }
+.jb-ink .jb-note { fill: var(--good); }
+
+/* The figures, along the foot of the drawing like a title block. */
+.jb-figs {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  margin: 0; border-top: 1px solid var(--rule); background: var(--paper-2);
+}
+.jb-figs > div { padding: 10px 14px 11px; border-left: 1px solid var(--rule); }
+.jb-figs > div:first-child { border-left: 0; }
+.jb-figs dt { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+.jb-figs dd {
+  margin: 3px 0 0; font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 13.5px; font-weight: 600; color: var(--live); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* --- the program --- */
+.cad-spec { margin: 0; border-top: 1px solid var(--rule-2); }
+.cad-spec > div {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 18px;
+  padding: 15px 2px; border-bottom: 1px solid var(--rule-2);
+}
+.cad-spec dt { font-weight: 650; font-size: 15.5px; color: var(--ink-0); }
+.cad-spec dd { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink-1); }
+
+/* --- the builder's row --- */
+.cad-built-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px 32px; flex-wrap: wrap; }
+.cad-built-head p { max-width: 54ch; }
+@media (min-width: 761px) { .dr-gal[data-few='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dr-ways .dr-btn { min-width: 196px; }
+
+/* --- phones --- */
+@media (max-width: 919px) {
+  .jb .dr-bench-copy > p { max-width: none; }
+  .jb-ctls { max-width: none; }
+}
+@media (max-width: 760px) {
+  .cf-film { border-radius: 10px; }
+  .cf-cap { font-size: 13.5px; }
+  /* Drawing units shrink with the drawing; the words are put back to a size a phone can read,
+     and the notes, which repeat the figures underneath, are left to the figures. */
+  .jb-ink text { font-size: 21px; stroke-width: 6px; }
+  .jb-ink .jb-note { display: none; }
+  .jb-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jb-figs > div { border-left: 0; border-top: 1px solid var(--rule); }
+  .jb-figs > div:nth-child(-n + 2) { border-top: 0; }
+  .jb-figs > div:nth-child(even) { border-left: 1px solid var(--rule); }
+  .jb-seg-wrap { flex-direction: column; align-items: stretch; gap: 7px; }
+  .jb-seg-label { width: auto; }
+  .jb-seg { display: flex; }
+  .jb-seg button { flex: 1 1 0; min-height: 44px; font-size: 13.5px; }
+  .jb-ctls input[type='range'] { height: 44px; }
+  .cad-two .dr-screens-stage { aspect-ratio: 4 / 3; }
+  .cad-two .dr-screens-stage img { object-position: 60% 50%; }
+  .cad-two .dr-screens-tabs button { min-height: 40px; padding-inline: 16px; }
+  .cad-spec > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .cad-built-head .dr-btn { width: 100%; justify-content: center; min-height: 50px; }
+}

@@ -136,19 +136,19 @@ export async function lookup(token: string | null, who: string, cfg: UsageConfig
 }
 
 /** Set credits aside for one reply. `sub` must come from `lookup`, never from the request. */
-export async function reserve(sub: string, who: string, cfg: UsageConfig): Promise<Reserved> {
+export async function reserve(sub: string, who: string, cfg: UsageConfig, want = HOLD): Promise<Reserved> {
   if (!metered(cfg)) {
     if (!cfg.dev) return { ok: false, reason: 'unavailable' }
     const account = devAccount(who, cfg)
     const left = account.limit - account.used
     if (left <= 0) return { ok: false, reason: 'no_credits', account }
     const hold = `dev-${++devHoldId}`
-    const granted = Math.min(left, HOLD)
+    const granted = Math.min(left, want)
     devHolds.set(hold, { who, credits: granted })
     return { ok: true, hold, granted, account: devAccount(who, cfg) }
   }
   type R = { ok?: boolean; reason?: string; hold?: string; granted?: number; account?: Raw }
-  const raw = await rpc<R>('drafter_reserve', { p_owner: sub, p_want: HOLD }, cfg.supabaseServiceKey!, cfg.supabaseServiceKey!, cfg)
+  const raw = await rpc<R>('drafter_reserve', { p_owner: sub, p_want: want }, cfg.supabaseServiceKey!, cfg.supabaseServiceKey!, cfg)
   if (!raw || 'denied' in raw) return { ok: false, reason: 'unavailable' }
   const account = raw.account ? shape(raw.account) : undefined
   if (raw.ok && raw.hold && raw.granted && account) return { ok: true, hold: raw.hold, granted: raw.granted, account }

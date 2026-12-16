@@ -1,81 +1,54 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { BRAND, pageTitle } from '@/brand'
 import { Wordmark } from '@/ui/Logo'
 import { Reveal, useMedia, useScrolled } from '@/ui/motion'
 import { ModelCredits } from '@/ui/ModelCredits'
 import { IconMoon, IconSun } from '@/ui/Icons'
-import { readSiteTheme, writeSiteTheme, type SiteTheme } from '@/state/siteTheme'
+import { usePageTheme } from '@/ui/pageTheme'
 import { Arcs, Grid } from './lp/Paper'
-import { Typer } from './lp/Typer'
-import { Steps } from './lp/Steps'
-import { Floor } from './lp/Floor'
-import { HeroFilm } from './lp/HeroFilm'
+import { CadFilm } from './lp/CadFilm'
+import { Jobs } from './lp/Jobs'
 import { Screens } from './lp/Screens'
-import { Library } from './lp/Library'
 import { Gallery } from './lp/Gallery'
+import { Ways } from './lp/Ways'
 
 /**
- * The front page.
+ * The front page: Draftrig, the CAD program you talk to.
  *
- * Six versions in, and the thing that was wrong every time was not the
- * composition or the palette. It was that the page was made of pictures
- * of the product. A screenshot is the weakest evidence a tool works: it
- * is a frozen frame, it cannot be poked, and a mock-up would look the
- * same. The first four pages pasted dark renders onto cream paper and
- * the renders read as holes; the fifth rebuilt the page in the editor's
- * own near-blacks so they stopped reading as holes, and it was still a
- * column of pictures with headlines over them.
+ * It opens on a real Drafter run (`CadFilm`), then three jobs from the
+ * three trades it is for, each a drawing that follows a number you move
+ * (`Jobs`), then the program's workspaces beside a plain list of what it
+ * does, then the machine builder, and the ways in.
  *
- * So the page opens on the dashboard being used (see `HeroFilm`), then the
- * machines it ships, each of which opens. The screenshots
- * that remain are half a measure wide and behind a tab strip that names
- * the workspace each one is in, which makes them an index of the
- * product rather than a slideshow of it.
+ * The page was the machine and electronics builder's until December 2026,
+ * when the CAD program became the product and kept the name. The builder
+ * is still here, as one section and one of the ways in.
  *
- * Under the library, four frames take one project stage each — laid
- * out, wired, coded, run — captioned in names and figures, not
- * sentences. That row replaced four interactive solvers, which made
- * the same argument in prose and sliders and read as a quiz.
- *
- * What is deliberately absent, so it does not drift back: a kicker
- * above a heading, three equal cards of icon-heading-blurb, a gradient,
- * a testimonial, a full-measure screenshot, and any figure the editor
- * cannot produce.
+ * Kept from the six versions before it: no screenshot where a live
+ * drawing would do, no kicker above a heading, no three equal cards of
+ * icon-heading-blurb, no gradient, no testimonial, and no figure the
+ * program cannot produce.
  */
 
-/*
- * Wide enough for the room to be worth its download.
- *
- * The live scene is 26.2 MB of mesh, and on a phone that is most of a
- * minute and somebody's data. Below this it is not loaded at all —
- * not deferred, not a poster with a button, not there: the component
- * never mounts, so nothing asks for a single .glb.
- *
- * A width rather than a user-agent, which is also the behaviour
- * people expect from "request desktop site": that setting widens the
- * viewport, so asking for the desktop site asks for the room with it.
- *
- * What a phone gets instead is the section below, which is the editor
- * in six real frames and the whole catalogue to search. That is the
- * same argument made out of 1.3 MB.
- */
 const WIDE = '(min-width: 900px)'
 
-/** The catalogue's own section names, for the strip under the hero. */
-const SECTIONS = [
-  'Rooms & openings',
-  'Screens & projection',
-  'Seating & theatre',
-  'Speakers & audio',
-  'Furniture',
-  'Finish & decor',
-  'Network',
-  'Mains & sockets',
-  'Computers & consoles',
-  'Lighting',
-  'Test & measurement',
-  'Soldering & fabrication',
+/** Machines the builder ships, for its one row: the big ones. */
+const MACHINES = ['motion-simulator', 'cnc-router', 'quadcopter', 'control-cabinet']
+
+/** What the program does, in the order a drawing gets made. */
+const SPEC: [string, string][] = [
+  [
+    'Drawing',
+    'Lines, arcs, polylines, slots, hatches and blocks on layers. Dimensions that re-measure when the geometry moves. A command line that takes L, C, REC, TR, O and F.',
+  ],
+  ['3D', 'Extrude, revolve, loft and sweep from the drawing. Fillet, chamfer and shell. Patterns and mirrors. Exact solids.'],
+  ['Sheets', 'Top, front, side and isometric views with hidden edges, a title block, and a PDF printed at scale.'],
+  ['Files', 'Opens and saves DXF. Brings in and exports STEP. Exports STL, OBJ, SVG and PDF.'],
+  [
+    'Drafter',
+    'Draws, dimensions and models from a sentence, works out mass and cut length, and shows each step it took. One click undoes everything it changed.',
+  ],
 ]
 
 function GithubGlyph() {
@@ -86,44 +59,6 @@ function GithubGlyph() {
   )
 }
 
-/** What the address bar is tinted, matching each page's ground. */
-const BAR = { light: '#FDFBF7', dark: '#0E0D0C' }
-
-/*
- * Light or dark, from the same saved choice as the dashboard.
- *
- * Light until somebody asks otherwise: that is the page as designed, and
- * the dark one is the editor's own warm near-blacks, offered rather than
- * imposed. 'system', which only the dashboard can set, follows the machine.
- *
- * The page's ground reaches past the page: the body behind an overscroll
- * bounce and the phone's address bar both follow it, and are put back on
- * the way out so the next page is not left dark.
- */
-function usePageTheme(): [boolean, () => void] {
-  const [choice, setChoice] = useState<SiteTheme | null>(readSiteTheme)
-  const sysDark = useMedia('(prefers-color-scheme: dark)')
-  const dark = choice === 'dark' || (choice === 'system' && sysDark)
-
-  useEffect(() => {
-    const root = document.documentElement
-    const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    root.dataset.surface = dark ? 'dark' : 'light'
-    bar?.setAttribute('content', dark ? BAR.dark : BAR.light)
-    return () => {
-      root.dataset.surface = 'light'
-      bar?.setAttribute('content', BAR.light)
-    }
-  }, [dark])
-
-  const flip = (): void => {
-    const next = dark ? 'light' : 'dark'
-    writeSiteTheme(next)
-    setChoice(next)
-  }
-  return [dark, flip]
-}
-
 export function Landing() {
   const scrolled = useScrolled()
   const wide = useMedia(WIDE)
@@ -132,6 +67,15 @@ export function Landing() {
   useEffect(() => {
     document.title = pageTitle()
   }, [])
+
+  /* /desktop, and any link to #get, lands on the ways in. */
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    const id = pathname === '/desktop' ? 'get' : hash.slice(1)
+    if (!id) return
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 60)
+    return () => window.clearTimeout(t)
+  }, [pathname, hash])
 
   return (
     <div className="dr" data-theme={dark ? 'dark' : 'light'}>
@@ -149,6 +93,21 @@ export function Landing() {
           >
             {dark ? <IconSun size={17} /> : <IconMoon size={17} />}
           </button>
+          {/* A phone's bar has room for four things; the demo and Drafter are in the hero and the ways in. */}
+          {wide && (
+            <>
+              {/* a plain link to the file: /demo is a static page, not a route in this app, and the dev server only serves it by its file name */}
+              <a className="dr-link" href="/demo/index.html">
+                Demo
+              </a>
+              <Link className="dr-link" to="/drafter">
+                Drafter
+              </Link>
+              <a className="dr-link" href="#built">
+                Machines
+              </a>
+            </>
+          )}
           <a className="dr-link dr-link-gh" href={BRAND.social.github} target="_blank" rel="noreferrer">
             <GithubGlyph />
             <span>GitHub</span>
@@ -156,128 +115,108 @@ export function Landing() {
           <Link className="dr-link" to="/signin">
             Sign in
           </Link>
-          <Link className="dr-btn dr-btn-go dr-btn-sm" to="/projects">
-            {wide ? 'Open editor' : 'Builds'}
-          </Link>
+          <a className="dr-btn dr-btn-go dr-btn-sm" href="#get">
+            {wide ? 'Download' : 'Get it'}
+          </a>
         </div>
       </header>
 
-      {/* ---- the sheet, and the editor on it ---- */}
+      {/* ---- what it is, and a real run of it ---- */}
       <header className="dr-hero">
         <Grid />
         <Arcs />
 
-        <div className="dr-w dr-hero-copy">
-          <h1>
-            <Reveal now delay={60} as="span" className="dr-line">
-              Build <Typer />.
+        <div className="dr-w dr-hero-copy cad-hero-copy">
+          <div>
+            <h1>
+              <Reveal now delay={60} as="span" className="dr-line">
+                The CAD program
+              </Reveal>{' '}
+              <Reveal now delay={150} as="span" className="dr-line">
+                you talk to.
+              </Reveal>
+            </h1>
+            <Reveal now delay={220} as="p" className="dr-hero-sub">
+              Describe the part. Drafter draws it to size, dimensions it, models it in 3D and checks it, and every line
+              stays yours to edit.
             </Reveal>
-            <Reveal now delay={150} as="span" className="dr-line">
-              Buy nothing.
-            </Reveal>
-          </h1>
+          </div>
           <Reveal now delay={280} className="dr-cta">
-            <Link className="dr-btn dr-btn-go" to="/projects">
-              {wide ? 'Open the editor' : 'See the builds'}
+            <a className="dr-btn dr-btn-go" href="#get">
+              Get it for Windows
               <span className="arr" aria-hidden="true" />
-            </Link>
-            <Link className="dr-btn dr-btn-ghost" to="/signin">
-              Sign in free
+            </a>
+            <Link className="dr-btn dr-btn-ghost" to="/drafter">
+              Ask Drafter
             </Link>
           </Reveal>
         </div>
 
         <div className="dr-w dr-hero-dc">
           <Reveal now delay={380}>
-            <HeroFilm dark={dark} />
+            <CadFilm />
           </Reveal>
         </div>
       </header>
 
-      {/* ---- machines to start from ---- */}
+      {/* ---- three jobs from three trades, each worked out live ---- */}
+      <section className="dr-sec" id="jobs">
+        <div className="dr-w">
+          <Reveal className="dr-sec-head">
+            <h2>Drawn from a sentence</h2>
+            <p>Three parts from three trades. Move a number and the drawing and its figures follow.</p>
+          </Reveal>
+          <Jobs />
+        </div>
+      </section>
+
+      {/* ---- the program: its workspaces, and what it does ---- */}
+      <section className="dr-sec dr-sec-floor" id="program">
+        <div className="dr-w dr-two cad-two">
+          <Reveal className="dr-two-l">
+            <h2>Workspaces</h2>
+            <Screens dark={dark} />
+          </Reveal>
+          <Reveal delay={80} className="dr-two-r">
+            <h2>What it does</h2>
+            <dl className="cad-spec">
+              {SPEC.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ---- the machine builder, which came first ---- */}
       <section className="dr-sec" id="built">
         <div className="dr-w">
-          <Reveal className="dr-sec-head">
-            <h2>Machines</h2>
+          <Reveal className="dr-sec-head cad-built-head">
+            <div>
+              <h2>Machines</h2>
+              <p>Draftrig also builds whole machines from real parts in the browser, with the power each part needs and what it all costs.</p>
+            </div>
+            <Link className="dr-btn dr-btn-ghost" to="/projects">
+              {wide ? 'Open the builder' : 'See the builds'}
+              <span className="arr" aria-hidden="true" />
+            </Link>
           </Reveal>
           <Reveal delay={60}>
-            <Gallery />
+            <Gallery ids={MACHINES} />
           </Reveal>
         </div>
       </section>
 
-      {/* ---- the editor, screen by screen, and the box it comes with ---- */}
-      <section className="dr-sec dr-sec-floor" id="screens">
-        <div className="dr-w dr-two">
-          {/* The workspace screenshots are of a three-column desktop
-              application, and at a phone's width they are text too small
-              to read. The carousel below shows the same four on a phone. */}
-          {wide && (
-            <Reveal className="dr-two-l">
-              <h2>Workspaces</h2>
-              <Screens />
-            </Reveal>
-          )}
-          <Reveal delay={80} className="dr-two-r">
-            <h2>Library</h2>
-            <Library />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ---- what is in the box, drifting past ---- */}
-      <div className="dr-strip" aria-hidden="true">
-        <div className="dr-strip-track">
-          <div className="dr-strip-run">
-            {SECTIONS.map((s) => (
-              <i key={s}>{s}</i>
-            ))}
-          </div>
-          <div className="dr-strip-run">
-            {SECTIONS.map((s) => (
-              <i key={s}>{s}</i>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ---- a project, stage by stage ---- */}
-      <section className="dr-sec" id="steps">
-        <div className="dr-w">
-          <Reveal className="dr-sec-head">
-            <h2>Steps</h2>
-          </Reveal>
-          <Reveal delay={60}>
-            <Steps />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ---- a house, live ---- Only on wide screens: it is 26.2 MB of mesh. */}
-      {wide && (
-        <section className="dr-sec" id="floor" aria-label="Live 3D floor plan">
-          <div className="dr-w">
-            <Floor />
-            <p className="dr-floor-note">Drag to orbit, click a part.</p>
-          </div>
-        </section>
-      )}
-
-      {/* ---- the close ---- */}
-      <section className="dr-end">
+      {/* ---- the close: the ways in ---- */}
+      <section className="dr-end" id="get">
         <Grid />
         <div className="dr-w">
           <Reveal>
-            <h2>Build your next thing here</h2>
-            <div className="dr-end-cta">
-              <Link className="dr-btn dr-btn-go" to="/projects">
-                {wide ? 'Open the editor' : 'See the builds'}
-                <span className="arr" aria-hidden="true" />
-              </Link>
-              <Link className="dr-btn dr-btn-ghost" to="/signin">
-                Sign in
-              </Link>
-            </div>
+            <h2>Get {BRAND.name}</h2>
+            <Ways wide={wide} />
           </Reveal>
         </div>
       </section>
@@ -289,18 +228,18 @@ export function Landing() {
           </div>
 
           <nav className="dr-foot-col">
-            <h3>The editor</h3>
-            <Link to="/projects">Your projects</Link>
-            <Link to="/app">Open the editor</Link>
-            <a href="#screens">Part library</a>
+            <h3>{BRAND.name}</h3>
+            <a href="#get">For Windows</a>
+            <a href="/demo/index.html">Watch the demo</a>
+            <Link to="/drafter">Ask Drafter</Link>
+            <Link to="/projects">Machine builder</Link>
           </nav>
 
           <nav className="dr-foot-col">
             <h3>On this page</h3>
+            <a href="#jobs">Drawn from a sentence</a>
+            <a href="#program">Workspaces</a>
             <a href="#built">Machines</a>
-            <a href="#screens">{wide ? 'Workspaces' : 'Library'}</a>
-            <a href="#steps">Steps</a>
-            {wide && <a href="#floor">The live floor</a>}
           </nav>
 
           <nav className="dr-foot-col">
@@ -319,7 +258,7 @@ export function Landing() {
           <span>
             © {new Date().getFullYear()} {BRAND.name}
           </span>
-          <span>Every figure on this page is one the editor works out.</span>
+          <span>Every figure on this page is calculated.</span>
         </div>
       </footer>
     </div>

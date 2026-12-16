@@ -146,6 +146,8 @@ export interface DrafterError {
       | 'no_credits'
       /** The model declined the request. */
       | 'refused'
+      /** The route is for Draftrig Pro, and this account is not on it. */
+      | 'subscription'
   }
   account?: Account
 }
