@@ -96,10 +96,6 @@ export function Landing() {
           {/* A phone's bar has room for four things; the demo and Drafter are in the hero and the ways in. */}
           {wide && (
             <>
-              {/* a plain link to the file: /demo is a static page, not a route in this app, and the dev server only serves it by its file name */}
-              <a className="dr-link" href="/demo/index.html">
-                Demo
-              </a>
               <Link className="dr-link" to="/drafter">
                 Drafter
               </Link>
@@ -115,8 +111,9 @@ export function Landing() {
           <Link className="dr-link" to="/signin">
             Sign in
           </Link>
-          <a className="dr-btn dr-btn-go dr-btn-sm" href="#get">
-            {wide ? 'Download' : 'Get it'}
+          {/* No download until the Windows release (owner, 16 Dec 2026): the demo is the way in. */}
+          <a className="dr-btn dr-btn-go dr-btn-sm" href="/demo/index.html">
+            {wide ? 'Watch the demo' : 'Demo'}
           </a>
         </div>
       </header>
@@ -142,8 +139,9 @@ export function Landing() {
             </Reveal>
           </div>
           <Reveal now delay={280} className="dr-cta">
-            <a className="dr-btn dr-btn-go" href="#get">
-              Get it for Windows
+            {/* a plain link to the file: /demo is a static page, not a route in this app, and the dev server only serves it by its file name */}
+            <a className="dr-btn dr-btn-go" href="/demo/index.html">
+              Watch the demo
               <span className="arr" aria-hidden="true" />
             </a>
             <Link className="dr-btn dr-btn-ghost" to="/drafter">
@@ -215,7 +213,7 @@ export function Landing() {
         <Grid />
         <div className="dr-w">
           <Reveal>
-            <h2>Get {BRAND.name}</h2>
+            <h2>Try {BRAND.name}</h2>
             <Ways wide={wide} />
           </Reveal>
         </div>
@@ -229,7 +227,6 @@ export function Landing() {
 
           <nav className="dr-foot-col">
             <h3>{BRAND.name}</h3>
-            <a href="#get">For Windows</a>
             <a href="/demo/index.html">Watch the demo</a>
             <Link to="/drafter">Ask Drafter</Link>
             <Link to="/projects">Machine builder</Link>
