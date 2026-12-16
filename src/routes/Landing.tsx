@@ -93,12 +93,12 @@ export function Landing() {
           >
             {dark ? <IconSun size={17} /> : <IconMoon size={17} />}
           </button>
-          {/* A phone's bar has room for four things; the demo and Drafter are in the hero and the ways in. */}
+          {/* A phone's bar has room for four things; the examples and the demo are in the hero. */}
           {wide && (
             <>
-              <Link className="dr-link" to="/drafter">
-                Drafter
-              </Link>
+              <a className="dr-link" href="#jobs">
+                Examples
+              </a>
               <a className="dr-link" href="#built">
                 Machines
               </a>
@@ -144,9 +144,9 @@ export function Landing() {
               Watch the demo
               <span className="arr" aria-hidden="true" />
             </a>
-            <Link className="dr-btn dr-btn-ghost" to="/drafter">
-              Ask Drafter
-            </Link>
+            <a className="dr-btn dr-btn-ghost" href="#jobs">
+              See examples
+            </a>
           </Reveal>
         </div>
 
@@ -228,7 +228,6 @@ export function Landing() {
           <nav className="dr-foot-col">
             <h3>{BRAND.name}</h3>
             <a href="/demo/index.html">Watch the demo</a>
-            <Link to="/drafter">Ask Drafter</Link>
             <Link to="/projects">Machine builder</Link>
           </nav>
 

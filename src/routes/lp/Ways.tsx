@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom'
 
 /**
- * The ways into Draftrig, at the foot of the front page: Drafter on its own,
- * for a question that needs no drawing, and the machine builder, which runs
- * in the browser. Rows with a rule between them, like a spec sheet, rather
+ * The ways into Draftrig, at the foot of the front page: the demo, a real
+ * run of Drafter, and the machine builder, which runs in the browser. Rows with a rule between them, like a spec sheet, rather
  * than cards side by side.
  *
  * The program for Windows is left off until it is released: the owner did
@@ -17,14 +16,15 @@ export function Ways({ wide }: { wide: boolean }) {
     <ol className="dr-ways">
       <li>
         <div className="dr-way-name">
-          <h3>Drafter</h3>
-          <span>Works on a phone</span>
+          <h3>See it work</h3>
+          <span>A real run, 36 seconds</span>
         </div>
-        <p>Only the assistant. Ask about a part, a standard, a load or a price, and the answer comes back in words and numbers.</p>
-        <Link className="dr-btn dr-btn-ghost" to="/drafter">
-          Ask Drafter
+        <p>Drafter drawing a steel stair stringer from a typed job description, with every clip hole, the cut length and the weight.</p>
+        {/* a plain link to the file: /demo is a static page, not a route in this app */}
+        <a className="dr-btn dr-btn-ghost" href="/demo/index.html">
+          Watch the demo
           <span className="arr" aria-hidden="true" />
-        </Link>
+        </a>
       </li>
       <li>
         <div className="dr-way-name">
