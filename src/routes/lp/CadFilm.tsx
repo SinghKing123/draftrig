@@ -16,6 +16,12 @@ import { REDUCED, useMedia } from '@/ui/motion'
  */
 
 const FILM = '/demo/recording.mp4'
+/* the film's music (tools/reel/cadrig/cut-wide.mjs), chosen by the owner 17 Dec 2026 */
+export const MUSIC = {
+  title: '“Neon”',
+  url: 'https://www.scottbuckley.com.au/library/neon/',
+  licence: 'https://creativecommons.org/licenses/by/4.0/',
+}
 const POSTER = '/demo/poster.jpg'
 const ALT =
   'Draftrig on Windows: Drafter draws an egress stair stringer from a written description, with the treads, the hole layout on the web, the dimensions and a title block.'
@@ -72,6 +78,10 @@ export function CadFilm() {
       <figcaption className="cf-cap">
         <span>An egress stair stringer, drawn by Drafter from a written description. A real run, with the waiting cut out.</span>
         <a href="/demo/index.html">Watch with sound</a>
+        {/* the licence (CC BY 4.0) asks for this credit wherever the film is shown */}
+        <small className="cf-music">
+          Music: <a href={MUSIC.url}>{MUSIC.title}</a> by Scott Buckley, released under <a href={MUSIC.licence}>CC BY 4.0</a>.
+        </small>
       </figcaption>
     </figure>
   )

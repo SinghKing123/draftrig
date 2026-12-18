@@ -30,6 +30,7 @@
     // fallback above. The demo page's files also go through it, so its
     // videos can answer the byte-range requests Safari needs before it
     // will play one; everything else there is passed straight to the assets.
-    "run_worker_first": ["/api/*", "/demo/*"]
+    // The front page's "How it works" clips (public/flow) come through for the same reason.
+    "run_worker_first": ["/api/*", "/demo/*", "/flow/*"]
   }
 }

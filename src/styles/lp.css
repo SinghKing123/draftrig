@@ -28,28 +28,33 @@
    ============================================================ */
 
 .dr {
-  /* --- paper --- */
-  --paper:   #FCFBF8;
+  /* --- paper: cool shop-floor grey (16 Dec 2026; the cream read as very Claude) --- */
+  --paper:   #F4F6F8;
   --paper-1: #FFFFFF;
-  --paper-2: #F4F1EB;
-  --paper-3: #EBE7DE;
+  --paper-2: #EAEEF2;
+  --paper-3: #DFE5EB;
 
-  /* --- ink --- */
-  --ink-0: #14110D;
-  --ink-1: #4A443C;
-  --ink-2: #857E72;
-  --ink-3: #A8A197;
+  /* --- ink: the logo's navy --- */
+  --ink-0: #0A141E;
+  --ink-1: #3A4754;
+  --ink-2: #5E6B78;
+  --ink-3: #8A96A3;
 
-  --rule:   #E7E3D9;
-  --rule-2: #D7D2C6;
-  --rule-3: #BDB6A6;
+  --rule:   #E1E6EB;
+  --rule-2: #D0D7DE;
+  --rule-3: #AEB8C2;
+
+  /* the primary button: the logo's blue, deep enough to carry white text at 4.5:1 */
+  --go:     #1468C4;
+  --go-hi:  #0F59AA;
+  --go-ink: #FFFFFF;
 
   /* The editor's two meanings, brought to a white ground. Blue is you
      and amber is live current there as here; both are darkened until
      they carry text at 4.5:1, with the undarkened amber kept for fills
      where it is a quantity rather than a word. */
-  --sel:      #1A5FE0;
-  --sel-dim:  rgba(26, 95, 224, 0.09);
+  --sel:      #1468C4;
+  --sel-dim:  rgba(20, 104, 196, 0.09);
   --live:     #A85C06;
   --live-2:   #E79214;
   --live-dim: rgba(231, 146, 20, 0.15);
@@ -64,14 +69,14 @@
 
   background: var(--paper);
   color: var(--ink-1);
-  font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
-  font-size: 17px;
+  font-family: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  font-size: 17.5px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
 
-.dr ::selection { background: rgba(26, 95, 224, 0.17); color: var(--ink-0); }
+.dr ::selection { background: rgba(20, 104, 196, 0.17); color: var(--ink-0); }
 .dr ::-webkit-scrollbar { width: 11px; height: 11px; }
 .dr ::-webkit-scrollbar-track { background: var(--paper-2); }
 .dr ::-webkit-scrollbar-thumb { background: var(--rule-3); border-radius: 99px; }
@@ -83,22 +88,22 @@
 /* --- type ------------------------------------------------------- */
 
 .dr h1, .dr h2, .dr h3 {
-  font-family: Archivo, ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
   color: var(--ink-0);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 0.96;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 0.98;
   text-wrap: balance;
 }
-.dr h1 { font-size: clamp(42px, 7.2vw, 104px); font-weight: 900; letter-spacing: -0.044em; }
+.dr h1 { font-size: clamp(46px, 7.8vw, 112px); font-weight: 700; letter-spacing: -0.015em; }
 .dr h2 { font-size: clamp(30px, 4.2vw, 58px); }
-.dr h3 { font-size: clamp(19px, 1.5vw, 23px); letter-spacing: -0.02em; line-height: 1.15; }
+.dr h3 { font-size: clamp(20px, 1.6vw, 24px); font-weight: 600; letter-spacing: 0; line-height: 1.15; }
 .dr p { max-width: 62ch; }
 
 /* Measurements. Mono here is data, never costume: every figure set in
    it is one the editor worked out. */
 .dr .m {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 12px;
   letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
@@ -168,7 +173,7 @@
   right: -0.06em;
   bottom: 0.12em;
   translate: 0 140%;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.03em;
@@ -246,11 +251,11 @@
   transition: background 0.18s, border-color 0.18s, color 0.18s, translate 0.18s, box-shadow 0.18s;
 }
 .dr-btn-go {
-  background: var(--ink-0);
-  color: var(--paper-1);
-  box-shadow: 0 1px 2px rgba(20, 17, 13, 0.3);
+  background: var(--go);
+  color: var(--go-ink);
+  box-shadow: 0 1px 2px rgba(10, 20, 30, 0.3);
 }
-.dr-btn-go:hover { background: #2B251D; translate: 0 -1px; box-shadow: 0 6px 18px rgba(20, 17, 13, 0.18); }
+.dr-btn-go:hover { background: var(--go-hi); translate: 0 -1px; box-shadow: 0 6px 18px rgba(10, 20, 30, 0.18); }
 .dr-btn-ghost { border-color: var(--rule-2); color: var(--ink-0); background: var(--paper-1); }
 .dr-btn-ghost:hover { border-color: var(--rule-3); background: var(--paper-2); }
 .dr-btn-sm { padding: 8px 15px; font-size: 14px; }
@@ -282,7 +287,7 @@
   border-radius: 7px;
   overflow: hidden;
   background: var(--paper-1);
-  box-shadow: 0 1px 2px rgba(20, 17, 13, 0.05), 0 18px 50px -24px rgba(20, 17, 13, 0.3);
+  box-shadow: 0 1px 2px rgba(10, 20, 30, 0.05), 0 18px 50px -24px rgba(10, 20, 30, 0.3);
 }
 .dr-hero .dr-plate { margin-top: clamp(34px, 6vh, 72px); }
 
@@ -384,7 +389,7 @@
 .dr-ink .box-soft { fill: var(--paper-2); stroke: var(--rule-3); stroke-width: 1.4; stroke-dasharray: 7 6; }
 .dr-ink .box-sel  { fill: var(--sel-dim); stroke: var(--sel); stroke-width: 1.8; }
 .dr-ink .box-live { fill: var(--live-dim); stroke: var(--live-2); stroke-width: 1.6; }
-.dr-ink .box-ghost { fill: none; stroke: rgba(20, 17, 13, 0.52); stroke-width: 1.3; stroke-dasharray: 6 5; }
+.dr-ink .box-ghost { fill: none; stroke: rgba(10, 20, 30, 0.52); stroke-width: 1.3; stroke-dasharray: 6 5; }
 .dr-ink .box-bad { fill: var(--bad-dim); stroke: var(--bad); stroke-width: 1.8; }
 .dr-ink .dim   { stroke: var(--live); stroke-width: 1.2; fill: none; }
 .dr-ink .ext   { stroke: rgba(168, 92, 6, 0.55); stroke-width: 1; fill: none; }
@@ -393,7 +398,7 @@
 /* The tint is in the fill, not in `opacity`: these elements are faded
    in, and an opacity animation lands on 1 and wipes out an opacity
    rule. That is how every wall on the page came out a solid slab. */
-.dr-ink .hatch { fill: rgba(20, 17, 13, 0.06); }
+.dr-ink .hatch { fill: rgba(10, 20, 30, 0.06); }
 /* The two ends of a sightline: the eye it starts at and the headrest it
    has to get over. Needs its own class because the ray rule sets
    fill:none, and a filled circle given that rule is an invisible one. */
@@ -402,7 +407,7 @@
 .dr-ink .pt-live { fill: var(--live); stroke: none; }
 .dr-ink .glow  { fill: var(--live-dim); }
 .dr-ink text {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   fill: var(--ink-2);
   letter-spacing: 0.02em;
 }
@@ -450,7 +455,7 @@
 }
 .dr-read span { color: var(--ink-2); }
 .dr-read b {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 12.5px; font-weight: 500; color: var(--ink-0);
   font-variant-numeric: tabular-nums; text-align: right;
 }
@@ -515,7 +520,7 @@
   grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
   grid-template-areas: "rig copy";
 }
-.dr-bench-copy h3 { font-size: clamp(26px, 3vw, 40px); font-weight: 800; }
+.dr-bench-copy h3 { font-size: clamp(26px, 3vw, 40px); font-weight: 700; }
 .dr-bench-copy p { margin-top: 13px; color: var(--ink-1); max-width: 44ch; }
 .dr-bench-rig { min-width: 0; }
 
@@ -526,7 +531,7 @@
   font-size: 13px; color: var(--ink-2); margin-bottom: 8px;
 }
 .dr-ctl-top b {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 14px; font-weight: 600; color: var(--ink-0);
   font-variant-numeric: tabular-nums;
 }
@@ -545,18 +550,18 @@
   width: 17px; height: 17px; margin-top: -7px;
   border-radius: 99px; background: var(--paper-1);
   border: 1.5px solid var(--ink-0);
-  box-shadow: 0 1px 3px rgba(20, 17, 13, 0.25);
+  box-shadow: 0 1px 3px rgba(10, 20, 30, 0.25);
   transition: scale 0.14s;
 }
 .dr-ctl input[type='range']::-moz-range-thumb {
   width: 15px; height: 15px; border-radius: 99px;
   background: var(--paper-1); border: 1.5px solid var(--ink-0);
-  box-shadow: 0 1px 3px rgba(20, 17, 13, 0.25);
+  box-shadow: 0 1px 3px rgba(10, 20, 30, 0.25);
 }
 .dr-ctl input[type='range']:hover::-webkit-slider-thumb,
 .dr-ctl input[type='range']:active::-webkit-slider-thumb { scale: 1.12; }
 .dr-ctl-ends { display: flex; justify-content: space-between; margin-top: 1px; }
-.dr-ctl-ends span { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: var(--ink-3); }
+.dr-ctl-ends span { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; color: var(--ink-3); }
 
 /* The verdict a bench arrives at. */
 .dr-verdict {
@@ -567,7 +572,7 @@
   transition: border-color 0.25s, background 0.25s;
 }
 .dr-verdict b {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 15px; font-weight: 600; color: var(--ink-0);
   font-variant-numeric: tabular-nums;
 }
@@ -591,7 +596,7 @@
   transition: border-color 0.16s, background 0.16s, color 0.16s;
 }
 .dr-plug .w {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums;
 }
 .dr-plug:hover { border-color: var(--rule-3); }
@@ -627,7 +632,7 @@
 }
 .dr-load-limit b {
   position: absolute; left: 7px; top: 5px;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 11px; color: var(--ink-0); background: var(--paper-1);
   padding: 1px 4px; border-radius: 2px; white-space: nowrap;
   box-shadow: 0 0 0 1px var(--rule-2);
@@ -637,7 +642,7 @@
   font-size: 13px; color: var(--ink-2);
 }
 .dr-load-foot b {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 20px; font-weight: 600; color: var(--ink-0);
   font-variant-numeric: tabular-nums; letter-spacing: -0.015em;
 }
@@ -779,7 +784,7 @@
   background: var(--ed-bg);
   border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(20, 17, 13, 0.1), 0 40px 80px -40px rgba(20, 17, 13, 0.55);
+  box-shadow: 0 1px 2px rgba(10, 20, 30, 0.1), 0 40px 80px -40px rgba(10, 20, 30, 0.55);
   font-size: 13px;
   line-height: 1.35;
 }
@@ -799,7 +804,7 @@
 .dr .fl b,
 .dr .fl em,
 .dr .fl small {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-style: normal;
 }
@@ -905,8 +910,8 @@
 .fl-group button, .fl-group span { display: flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 5px; color: var(--ed-ink-2); font-size: 12.5px; white-space: nowrap; }
 .fl-group button:hover { background: var(--ed-raise); color: var(--ed-ink); }
 .fl-group button.on { background: var(--ed-wash); color: var(--ed-accent); box-shadow: inset 0 0 0 1px rgba(76, 141, 255, 0.45); }
-.fl-snap span { color: var(--ed-ink); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; }
-.fl-tick { position: absolute; left: 14px; bottom: 12px; z-index: 3; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; color: var(--ed-amber); font-variant-numeric: tabular-nums; }
+.fl-snap span { color: var(--ed-ink); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; }
+.fl-tick { position: absolute; left: 14px; bottom: 12px; z-index: 3; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: var(--ed-amber); font-variant-numeric: tabular-nums; }
 .fl-load {
   position: absolute;
   left: 50%;
@@ -919,7 +924,7 @@
   white-space: nowrap;
   background: rgba(20, 22, 25, 0.86);
   border: 1px solid var(--ed-line-2);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 12px;
   color: var(--ed-ink-2);
 }
@@ -944,7 +949,7 @@
 .fl-in-sec h4 { margin: 0 0 8px; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ed-ink-3); }
 .fl-in-row { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; }
 .fl-in-row label { color: var(--ed-ink-2); font-size: 12.5px; }
-.fl-field { display: flex; justify-content: space-between; align-items: center; height: 28px; padding: 0 9px; border: 1px solid var(--ed-line-2); border-radius: 5px; background: var(--ed-bg); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-variant-numeric: tabular-nums; }
+.fl-field { display: flex; justify-content: space-between; align-items: center; height: 28px; padding: 0 9px; border: 1px solid var(--ed-line-2); border-radius: 5px; background: var(--ed-bg); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-variant-numeric: tabular-nums; }
 .fl-field small { color: var(--ed-ink-3); font-size: 10.5px; }
 .fl-spec { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 12.5px; }
 .fl-spec span { color: var(--ed-ink-2); white-space: nowrap; }
@@ -1117,7 +1122,7 @@
   border-radius: 7px;
   overflow: hidden;
   background: var(--paper-1);
-  box-shadow: 0 1px 2px rgba(20, 17, 13, 0.05), 0 18px 44px -26px rgba(20, 17, 13, 0.32);
+  box-shadow: 0 1px 2px rgba(10, 20, 30, 0.05), 0 18px 44px -26px rgba(10, 20, 30, 0.32);
   opacity: 0.42;
   transition: opacity 700ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1358,7 +1363,7 @@
 .dr .credits li a:hover { color: var(--ink-0); border-bottom-color: var(--ink-2); }
 .dr .credits-by {
   display: block;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 13px;
   letter-spacing: 0.01em;
   color: var(--ink-3);
@@ -1394,7 +1399,7 @@
   border-radius: 7px;
   overflow: hidden;
   background: var(--paper-1);
-  box-shadow: 0 1px 2px rgba(20, 17, 13, 0.05), 0 18px 50px -24px rgba(20, 17, 13, 0.3);
+  box-shadow: 0 1px 2px rgba(10, 20, 30, 0.05), 0 18px 50px -24px rgba(10, 20, 30, 0.3);
 }
 .dr-screens-tabs {
   display: flex;
@@ -1407,7 +1412,7 @@
 .dr-screens-tabs button {
   padding: 6px 12px;
   border-radius: 5px;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 13.5px;
   letter-spacing: 0.01em;
   color: var(--ink-2);
@@ -1447,7 +1452,7 @@
   border-radius: 7px;
   overflow: hidden;
   background: var(--paper-1);
-  box-shadow: 0 1px 2px rgba(20, 17, 13, 0.05), 0 18px 50px -24px rgba(20, 17, 13, 0.3);
+  box-shadow: 0 1px 2px rgba(10, 20, 30, 0.05), 0 18px 50px -24px rgba(10, 20, 30, 0.3);
 }
 .dr-lib-find {
   display: flex;
@@ -1474,7 +1479,7 @@
 .dr-lib-find input::placeholder { color: var(--ink-3); }
 .dr-lib-find .n {
   flex: none;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 13px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -1537,7 +1542,7 @@
   text-overflow: ellipsis;
 }
 .dr-lib-cat {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 11px;
   color: var(--ink-3);
   white-space: nowrap;
@@ -1616,7 +1621,7 @@
   border-radius: 7px;
   overflow: hidden;
   background: #0D1117;
-  box-shadow: 0 1px 2px rgba(20, 17, 13, 0.05), 0 18px 44px -26px rgba(20, 17, 13, 0.32);
+  box-shadow: 0 1px 2px rgba(10, 20, 30, 0.05), 0 18px 44px -26px rgba(10, 20, 30, 0.32);
 }
 .dr-hero-still img {
   display: block;
@@ -1680,7 +1685,7 @@
     border: 1px solid var(--rule-2);
     border-radius: 7px;
     overflow: hidden;
-    box-shadow: 0 1px 2px rgba(20, 17, 13, 0.05), 0 14px 34px -24px rgba(20, 17, 13, 0.3);
+    box-shadow: 0 1px 2px rgba(10, 20, 30, 0.05), 0 14px 34px -24px rgba(10, 20, 30, 0.3);
   }
   .dr-gal-item img { aspect-ratio: 4 / 3; }
   .dr-gal-cap strong { font-size: 15px; }
@@ -1733,7 +1738,7 @@
     border-radius: 7px;
     overflow: hidden;
     background: #0D1117;
-    box-shadow: 0 1px 2px rgba(20, 17, 13, 0.05), 0 18px 44px -26px rgba(20, 17, 13, 0.32);
+    box-shadow: 0 1px 2px rgba(10, 20, 30, 0.05), 0 18px 44px -26px rgba(10, 20, 30, 0.32);
   }
   /* 16:9 is a letterbox in a portrait column. The crop takes the middle
      70% of the frame, which is where the board and the panel are. */
@@ -1804,25 +1809,25 @@
    the agent a stage of its own.
    ============================================================ */
 
-.dr { --r: 14px; --r-lg: 20px; --lift: 0 1px 2px rgba(20, 17, 13, 0.04), 0 22px 60px -18px rgba(20, 17, 13, 0.18); }
+.dr { --r: 14px; --r-lg: 20px; --lift: 0 1px 2px rgba(10, 20, 30, 0.04), 0 22px 60px -18px rgba(10, 20, 30, 0.18); }
 
-.dr h1 { font-size: clamp(40px, 5.9vw, 86px); font-weight: 750; letter-spacing: -0.048em; line-height: 0.98; }
-.dr h2 { font-size: clamp(28px, 3.3vw, 46px); font-weight: 680; letter-spacing: -0.038em; line-height: 1.04; }
+.dr h1 { font-size: clamp(44px, 6.6vw, 96px); font-weight: 700; letter-spacing: -0.012em; line-height: 0.97; }
+.dr h2 { font-size: clamp(30px, 3.7vw, 52px); font-weight: 700; letter-spacing: -0.008em; line-height: 1.02; }
 
 /* --- nav, buttons --- */
 .dr-nav { padding-block: 11px; }
-.dr-nav-end .dr-link { border-radius: 9px; }
-.dr-btn { border-radius: 11px; padding: 12px 20px; }
-.dr-btn-sm { padding: 8px 14px; border-radius: 9px; }
-.dr-btn-go { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(20, 17, 13, 0.3), 0 6px 16px -6px rgba(20, 17, 13, 0.35); }
-.dr-btn-ghost { box-shadow: 0 1px 2px rgba(20, 17, 13, 0.05); }
+.dr-nav-end .dr-link { border-radius: 6px; }
+.dr-btn { border-radius: 6px; padding: 12px 20px; }
+.dr-btn-sm { padding: 8px 14px; border-radius: 5px; }
+.dr-btn-go { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(10, 20, 30, 0.3), 0 6px 16px -6px rgba(10, 20, 30, 0.35); }
+.dr-btn-ghost { box-shadow: 0 1px 2px rgba(10, 20, 30, 0.05); }
 
 /* --- hero --- */
 .dr-hero { padding-top: clamp(44px, 7vh, 92px); }
 .dr-hero h1 { max-width: 13ch; }
 .dr-hero-sub { margin-top: 22px; max-width: 44ch; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; color: var(--ink-1); }
 .dr-hero .dr-cta { margin-top: 26px; }
-#floor .fl { border-radius: var(--r-lg); box-shadow: var(--lift), 0 0 0 1px rgba(20, 17, 13, 0.08); }
+#floor .fl { border-radius: var(--r-lg); box-shadow: var(--lift), 0 0 0 1px rgba(10, 20, 30, 0.08); }
 .dr-floor-note { font-size: 13px; color: var(--ink-3); }
 
 /* --- sections --- */
@@ -1869,7 +1874,7 @@
   overflow: hidden;
   border-radius: 14px;
   background: #eceff3;
-  box-shadow: 0 0 0 1px rgba(20, 17, 13, 0.1), 0 14px 34px -14px rgba(20, 17, 13, 0.25), 0 44px 90px -44px rgba(20, 17, 13, 0.4);
+  box-shadow: 0 0 0 1px rgba(10, 20, 30, 0.1), 0 14px 34px -14px rgba(10, 20, 30, 0.25), 0 44px 90px -44px rgba(10, 20, 30, 0.4);
 }
 .hf-film video { display: block; width: 100%; height: auto; }
 .hf-film button {
@@ -1882,7 +1887,7 @@
   height: 32px;
   border: 0;
   border-radius: 50%;
-  background: rgba(20, 17, 13, 0.5);
+  background: rgba(10, 20, 30, 0.5);
   color: #fff;
   cursor: pointer;
   opacity: 0;
@@ -1931,23 +1936,28 @@
 .dr[data-theme='dark'] {
   color-scheme: dark;
 
-  --paper:   #0E0D0C;
-  --paper-1: #171513;
-  --paper-2: #1C1A17;
-  --paper-3: #26231F;
+  /* blueprint: the logo's navy, with the program's own blue */
+  --paper:   #0A141E;
+  --paper-1: #0F1B27;
+  --paper-2: #13212F;
+  --paper-3: #1A2B3C;
 
-  --ink-0: #F5F2EC;
-  --ink-1: #C3BCB2;
-  --ink-2: #968F84;
-  --ink-3: #6E675D;
+  --ink-0: #EAF1F8;
+  --ink-1: #B7C5D3;
+  --ink-2: #8599AE;
+  --ink-3: #5E7489;
 
-  --rule:   #262320;
-  --rule-2: #34302B;
-  --rule-3: #4A443C;
+  --rule:   #1B2B3B;
+  --rule-2: #24384B;
+  --rule-3: #34506A;
+
+  --go:     #1E8CFA;
+  --go-hi:  #4BA3FF;
+  --go-ink: #04101C;
 
   /* The editor's accents at full strength, as they are on its dark chrome. */
-  --sel:      #4C8DFF;
-  --sel-dim:  rgba(76, 141, 255, 0.14);
+  --sel:      #3D9BFF;
+  --sel-dim:  rgba(30, 140, 250, 0.14);
   --live:     #FFB020;
   --live-2:   #FFB020;
   --live-dim: rgba(255, 176, 32, 0.16);
@@ -1958,7 +1968,7 @@
   --lift: 0 1px 2px rgba(0, 0, 0, 0.4), 0 22px 60px -18px rgba(0, 0, 0, 0.6);
 }
 
-.dr[data-theme='dark'] ::selection { background: rgba(76, 141, 255, 0.32); }
+.dr[data-theme='dark'] ::selection { background: rgba(30, 140, 250, 0.32); }
 
 /* The grid is scored a little deeper: hairlines this close to the ground
    vanish on a dim screen, where on paper they would have been too loud. */
@@ -1969,7 +1979,7 @@
 .dr[data-theme='dark'] .dr-btn-go {
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 16px -6px rgba(0, 0, 0, 0.6);
 }
-.dr[data-theme='dark'] .dr-btn-go:hover { background: #FFFFFF; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+.dr[data-theme='dark'] .dr-btn-go:hover { background: var(--go-hi); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
 .dr[data-theme='dark'] .dr-btn-ghost { box-shadow: none; }
 
 /* Shadows do nothing on a dark ground; a one-pixel light ring is what
@@ -2034,7 +2044,7 @@
   border-bottom: 1px solid var(--rule-2);
 }
 .dr-way-name h3 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-0); }
-.dr-way-name span { display: block; margin-top: 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; color: var(--ink-2); }
+.dr-way-name span { display: block; margin-top: 4px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12.5px; color: var(--ink-2); }
 .dr-ways p { margin: 0; color: var(--ink-1); font-size: 16px; line-height: 1.5; max-width: 52ch; }
 .dr-end .dr-ways p { margin: 0; }
 .dr-ways .dr-btn { justify-self: end; white-space: nowrap; min-width: 168px; justify-content: center; }
@@ -2054,10 +2064,24 @@
    ============================================================ */
 
 /* --- hero --- */
-.cad-hero-copy h1 { max-width: none; }
-.cad-hero-copy .dr-hero-sub { max-width: 46ch; }
+.cad-hero-copy h1 { max-width: none; margin: 0; }
+/* On a phone "The CAD software" has to stay on one line. In Barlow Semi Condensed 700 the line is
+   seven times the type size, so 13.4cqi fills about 94% of the column (47px on a 390px phone,
+   37px at 320); 52px is the cap for a wide phone or a narrow tablet. */
+@media (max-width: 899px) {
+  .cad-hero-copy { container-type: inline-size; }
+  .cad-hero-copy h1 { font-size: min(52px, 13.4cqi); }
+}
+.cad-hero-copy .dr-hero-sub { max-width: 46ch; text-wrap: pretty; }
+/* On a computer the headline has the left and the words under it stand to its right, level with its
+   last line, so the film starts higher and nothing floats on its own. */
 @media (min-width: 900px) {
-  .cad-hero-copy .dr-hero-sub { margin-top: 18px; }
+  .dr-hero { padding-top: clamp(40px, 7.5vh, 88px); }
+  .cad-hero-copy { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); align-items: end; gap: 28px 56px; }
+  .cad-hero-side { padding-bottom: 4px; }
+  .cad-hero-copy .dr-hero-sub { margin-top: 0; max-width: 40ch; }
+  .cad-hero-copy .cad-hero-side .dr-cta { margin: 0; justify-content: flex-end; }
+  .dr-hero-dc { margin-top: clamp(30px, 4.5vh, 52px); }
 }
 
 /* The film is of a dark program, so its well is dark in both themes. */
@@ -2066,9 +2090,9 @@
   position: relative;
   overflow: hidden;
   border-radius: 14px;
-  background: #0f0f0f;
+  background: #08111A;
   aspect-ratio: 16 / 9;
-  box-shadow: 0 0 0 1px rgba(20, 17, 13, 0.12), 0 14px 34px -14px rgba(20, 17, 13, 0.3), 0 44px 90px -44px rgba(20, 17, 13, 0.45);
+  box-shadow: 0 0 0 1px rgba(10, 20, 30, 0.12), 0 14px 34px -14px rgba(10, 20, 30, 0.3), 0 44px 90px -44px rgba(10, 20, 30, 0.45);
 }
 .cf-film video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cf-film button { position: absolute; display: grid; place-items: center; border: 0; color: #fff; cursor: pointer; }
@@ -2091,12 +2115,84 @@
 }
 .cf-cap a { color: var(--ink-0); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .cf-cap a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cf-cap .cf-music { flex: 1 1 100%; font-size: 12.5px; color: var(--ink-2); }
+.cf-cap .cf-music a { color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; white-space: normal; }
 .dr[data-theme='dark'] .cf-film { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 30px 80px -30px rgba(0, 0, 0, 0.8); }
+
+/* --- how it works (lp/Flow.tsx) ---
+   Five clips of the program in one dark well, the steps beside it on a computer and under it on a
+   phone. The step that is playing opens to its sentence and draws a bar along its rule. */
+.hw { display: grid; gap: 20px; }
+@media (min-width: 900px) {
+  .hw { grid-template-columns: minmax(270px, 0.7fr) minmax(0, 1.6fr); gap: 52px; align-items: center; }
+  .hw-steps { order: -1; }
+}
+.hw-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #08111A;
+  aspect-ratio: 16 / 10;
+  box-shadow: 0 0 0 1px rgba(10, 20, 30, 0.12), 0 14px 34px -14px rgba(10, 20, 30, 0.3), 0 44px 90px -44px rgba(10, 20, 30, 0.45);
+}
+.dr[data-theme='dark'] .hw-stage { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 30px 80px -30px rgba(0, 0, 0, 0.8); }
+.hw-stage video {
+  position: absolute; inset: 0;
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 0.4s;
+}
+.hw-stage video.on { opacity: 1; }
+.hw-pause {
+  position: absolute; right: 12px; bottom: 12px;
+  display: grid; place-items: center;
+  width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer;
+  opacity: 0; transition: opacity 160ms;
+}
+.hw-stage:hover .hw-pause, .hw-pause:focus-visible { opacity: 1; }
+@media (hover: none) { .hw-pause { width: 44px; height: 44px; right: 6px; bottom: 6px; opacity: 0.75; } }
+
+.hw-steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-2); }
+.hw-steps li { position: relative; border-bottom: 1px solid var(--rule-2); }
+.hw-steps button {
+  display: flex; align-items: baseline; gap: 14px;
+  width: 100%; padding: 15px 2px 13px;
+  border: 0; background: none; font: inherit; text-align: left; cursor: pointer;
+}
+.hw-n { flex: none; width: 22px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12.5px; color: var(--ink-2); }
+.hw-t { font-size: 18px; font-weight: 600; letter-spacing: -0.012em; color: var(--ink-2); transition: color 0.2s; }
+.hw-steps button:hover .hw-t, .hw-steps li.on .hw-t { color: var(--ink-0); }
+.hw-steps li.on .hw-n { color: var(--ink-0); }
+.hw-steps p {
+  margin: 0; padding: 0 2px 0 38px;
+  max-height: 0; overflow: hidden; opacity: 0;
+  color: var(--ink-1); font-size: 15.5px; line-height: 1.5;
+  transition: max-height 0.4s ease, opacity 0.3s ease, padding 0.4s ease;
+}
+.hw-steps li.on p { max-height: 9em; opacity: 1; padding-bottom: 17px; }
+.hw-bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
+.hw-bar::after {
+  content: ''; position: absolute; inset: 0;
+  background: var(--ink-0);
+  transform-origin: left; transform: scaleX(0);
+}
+.hw-steps li.on .hw-bar::after { transform: scaleX(var(--p, 0)); }
+@media (max-width: 899px) {
+  .hw-stage { border-radius: 10px; }
+  .hw-t { font-size: 17px; }
+  .hw-steps button { min-height: 50px; align-items: center; padding-block: 12px; }
+  .hw-steps p { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-stage video, .hw-steps p { transition: none; }
+}
 
 /* --- the jobs --- */
 .jb-list { border-top: 1px solid var(--rule-2); }
+/* The section's own padding closes the list; a rule and a gap on top of it read as something missing. */
+.jb-list > .jb:last-child { border-bottom: 0; padding-bottom: 0; }
 .jb { scroll-margin-top: 72px; }
-.jb .dr-bench-copy h3 { font-size: clamp(24px, 2.4vw, 34px); font-weight: 700; letter-spacing: -0.03em; }
+.jb .dr-bench-copy h3 { font-size: clamp(24px, 2.4vw, 34px); font-weight: 700; letter-spacing: -0.005em; }
 .jb .dr-bench-copy > p { max-width: 46ch; }
 
 /* The sentence, in the bar the program sends to Drafter. */
@@ -2106,7 +2202,7 @@
   border: 1px solid var(--rule-2);
   border-radius: 12px;
   background: var(--paper-1);
-  box-shadow: 0 1px 2px rgba(20, 17, 13, 0.04);
+  box-shadow: 0 1px 2px rgba(10, 20, 30, 0.04);
 }
 .jb-ask-who {
   display: inline-flex; align-items: center; gap: 6px;
@@ -2124,11 +2220,11 @@
 }
 .jb-seg button {
   min-height: 32px; padding: 0 11px; border: 0; border-radius: 7px; background: none; cursor: pointer;
-  font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; color: var(--ink-2);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12.5px; color: var(--ink-2);
   font-variant-numeric: tabular-nums; transition: color 0.15s, background 0.15s;
 }
 .jb-seg button:hover { color: var(--ink-0); }
-.jb-seg button[aria-checked='true'] { background: var(--paper-1); color: var(--ink-0); box-shadow: inset 0 0 0 1px var(--rule-2), 0 1px 2px rgba(20, 17, 13, 0.06); }
+.jb-seg button[aria-checked='true'] { background: var(--paper-1); color: var(--ink-0); box-shadow: inset 0 0 0 1px var(--rule-2), 0 1px 2px rgba(10, 20, 30, 0.06); }
 
 /* The drawing, on the program's own grid. */
 .jb-plate { margin: 0; border-radius: var(--r); box-shadow: var(--lift); border-color: var(--rule); }
@@ -2148,7 +2244,7 @@
 .jb-ext { fill: none; stroke: var(--live); stroke-width: 0.8; opacity: 0.55; }
 .jb-arrow { fill: var(--live); stroke: none; }
 .jb-ink text {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 13px; font-weight: 500; letter-spacing: 0.02em;
   white-space: pre;
   paint-order: stroke; stroke: var(--paper-1); stroke-width: 4px; stroke-linejoin: round;
@@ -2165,7 +2261,7 @@
 .jb-figs > div:first-child { border-left: 0; }
 .jb-figs dt { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
 .jb-figs dd {
-  margin: 3px 0 0; font-family: 'JetBrains Mono', ui-monospace, monospace;
+  margin: 3px 0 0; font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 13.5px; font-weight: 600; color: var(--live); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 
@@ -2177,6 +2273,12 @@
 }
 .cad-spec dt { font-weight: 650; font-size: 15.5px; color: var(--ink-0); }
 .cad-spec dd { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink-1); }
+
+/* --- it learns the jobs you repeat (Landing LEARNS) --- */
+.cad-learn { align-items: start; }
+.cad-learn h2 { font-size: clamp(30px, 3.7vw, 52px); margin-bottom: 0; }
+.cad-learn-head p { margin-top: 15px; max-width: 46ch; color: var(--ink-2); font-size: 17.5px; }
+.cad-learn .cad-spec dt { white-space: nowrap; }
 
 /* --- the builder's row --- */
 .cad-built-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px 32px; flex-wrap: wrap; }
@@ -2200,6 +2302,8 @@
   .jb-figs > div { border-left: 0; border-top: 1px solid var(--rule); }
   .jb-figs > div:nth-child(-n + 2) { border-top: 0; }
   .jb-figs > div:nth-child(even) { border-left: 1px solid var(--rule); }
+  /* An odd one out takes the whole row rather than leaving half a cell empty. */
+  .jb-figs > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .jb-seg-wrap { flex-direction: column; align-items: stretch; gap: 7px; }
   .jb-seg-label { width: auto; }
   .jb-seg { display: flex; }
@@ -2209,5 +2313,109 @@
   .cad-two .dr-screens-stage img { object-position: 60% 50%; }
   .cad-two .dr-screens-tabs button { min-height: 40px; padding-inline: 16px; }
   .cad-spec > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
-  .cad-built-head .dr-btn { width: 100%; justify-content: center; min-height: 50px; }
+}
+
+/* ============================================================
+   Contact us: the email and the phone in a <dialog>. See lp/Contact.tsx.
+   A card in the middle of a computer's window; a sheet from the bottom
+   of a phone, where each line is a row to tap.
+   ============================================================ */
+.dr-nav-end .dr-link-btn { border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer; }
+.dr-nav-end .dr-link-icon { justify-content: center; width: 38px; height: 38px; padding: 0; }
+.dr-foot-btn {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-1);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.16s;
+}
+.dr-foot-btn:hover { color: var(--ink-0); }
+
+.ct {
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  /* The page's reset zeroes every margin, which pinned the dialog to the top left; auto centres it. */
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--rule-2);
+  border-radius: 14px;
+  background: var(--paper-1);
+  color: var(--ink-0);
+  box-shadow: 0 24px 60px rgba(10, 20, 30, 0.22);
+}
+.ct::backdrop { background: rgba(10, 20, 30, 0.42); backdrop-filter: blur(3px); }
+.ct[open] { animation: ct-in 0.18s ease-out; }
+@keyframes ct-in { from { opacity: 0; translate: 0 8px; } }
+.ct-card { padding: 22px 22px 18px; }
+.ct-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ct-head h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.ct-x {
+  display: grid; place-items: center;
+  width: 36px; height: 36px; margin-right: -8px;
+  border: 0; border-radius: 9px; background: none; color: var(--ink-2); cursor: pointer;
+}
+.ct-x:hover { background: var(--paper-2); color: var(--ink-0); }
+.ct-lead { margin: 6px 0 16px; color: var(--ink-1); font-size: 15px; line-height: 1.5; }
+.ct-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-2); }
+.ct-list li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--rule-2); }
+.ct-row {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 13px 2px;
+  color: var(--ink-0); text-decoration: none;
+}
+.ct-k { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: var(--ink-2); }
+.ct-v { font-size: 16.5px; font-weight: 600; overflow-wrap: break-word; }
+.ct-row:hover .ct-v { text-decoration: underline; text-decoration-color: var(--rule-3); text-underline-offset: 3px; }
+.ct-copy {
+  flex: none;
+  min-width: 70px; padding: 7px 12px;
+  border: 1px solid var(--rule-2); border-radius: 8px;
+  background: var(--paper-1); color: var(--ink-1);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.ct-copy:hover { background: var(--paper-2); color: var(--ink-0); }
+
+@media (max-width: 560px) {
+  .dr-nav-end .dr-link-icon { width: 42px; height: 44px; }
+  .ct {
+    width: 100%;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 18px 18px 0 0;
+  }
+  .ct[open] { animation-name: ct-up; }
+  @keyframes ct-up { from { translate: 0 40px; opacity: 0; } }
+  .ct-card { padding: 20px 20px max(20px, env(safe-area-inset-bottom)); }
+  /* On a phone a tap on the row opens the mail app or the dialler, and the address needs the whole
+     width, so Copy gives way to an arrow that says the row is the button. */
+  .ct-copy { display: none; }
+  .ct-row { min-height: 60px; justify-content: center; padding-right: 26px; position: relative; }
+  .ct-row::after {
+    content: ''; position: absolute; right: 6px; top: 50%;
+    width: 8px; height: 8px; margin-top: -4px;
+    border-top: 1.6px solid var(--ink-2); border-right: 1.6px solid var(--ink-2); rotate: 45deg;
+  }
+  /* 17px, less on a 320px phone so the address stays on one line. */
+  .ct-v { font-size: min(17px, 5vw); }
+}
+/* Five things across a 320px phone: each gives up a little more side room, so Demo is not cut off. */
+@media (max-width: 374px) {
+  .dr-nav { gap: 6px; }
+  .dr-nav-end { gap: 0; }
+  .dr-nav-end .dr-theme, .dr-nav-end .dr-link-icon { width: 36px; }
+  .dr-nav-end .dr-link { padding-inline: 7px; }
+  .dr-nav-end .dr-btn-sm { padding-inline: 12px; }
+  /* the two hero buttons do not fit side by side: each takes the row */
+  .cad-hero-side .dr-cta .dr-btn { flex: 1 1 100%; justify-content: center; }
+}
+@media (max-width: 760px) {
+  .dr-foot-col .dr-foot-btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct[open] { animation: none; }
 }

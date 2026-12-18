@@ -38,7 +38,7 @@ export const BRAND = {
     blueDeep: '#0050DC',
   },
 
-  tagline: 'The CAD program you talk to.',
+  tagline: 'The CAD software you talk to.',
 
   description:
     'CAD for drawings and 3D parts, with Drafter: describe the part, and it is drawn to size, dimensioned, modelled and checked.',
@@ -46,6 +46,9 @@ export const BRAND = {
   short: 'Describe the part. Drafter draws it.',
 
   support: 'alekaysinghdraftrig@gmail.com',
+
+  /** The front page's Contact us. `tel` is the number a phone dials (Canada, +1). */
+  phone: { display: '778 321 7723', tel: '+17783217723' },
 
   /** The public repository. The front page links it from the nav and the footer. */
   social: {

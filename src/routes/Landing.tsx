@@ -8,22 +8,27 @@ import { IconMoon, IconSun } from '@/ui/Icons'
 import { usePageTheme } from '@/ui/pageTheme'
 import { Arcs, Grid } from './lp/Paper'
 import { CadFilm } from './lp/CadFilm'
+import { Flow } from './lp/Flow'
 import { Jobs } from './lp/Jobs'
 import { Screens } from './lp/Screens'
-import { Gallery } from './lp/Gallery'
 import { Ways } from './lp/Ways'
+import { ContactButton } from './lp/Contact'
 
 /**
- * The front page: Draftrig, the CAD program you talk to.
+ * The front page: Draftrig, the CAD software you talk to.
  *
- * It opens on a real Drafter run (`CadFilm`), then three jobs from the
- * three trades it is for, each a drawing that follows a number you move
- * (`Jobs`), then the program's workspaces beside a plain list of what it
- * does, then the machine builder, and the ways in.
+ * It opens on a real Drafter run (`CadFilm`), then how it works: one part
+ * from the request to the files, five steps of real footage (`Flow`), then
+ * how it learns the jobs a shop repeats (`LEARNS`, the owner's point of
+ * difference, 17 Dec 2026), then three jobs from the three trades it is for, each a drawing that follows a
+ * number you move (`Jobs`), then the program's workspaces beside a plain
+ * list of what it does, and the ways in. Contact us (the email and phone) is in the nav,
+ * the Windows row and the footer.
  *
  * The page was the machine and electronics builder's until December 2026,
  * when the CAD program became the product and kept the name. The builder
- * is still here, as one section and one of the ways in.
+ * kept one section and a row of the ways in until 16 Dec 2026, when the
+ * owner took it off the page; it still runs at /projects.
  *
  * Kept from the six versions before it: no screenshot where a live
  * drawing would do, no kicker above a heading, no three equal cards of
@@ -32,9 +37,6 @@ import { Ways } from './lp/Ways'
  */
 
 const WIDE = '(min-width: 900px)'
-
-/** Machines the builder ships, for its one row: the big ones. */
-const MACHINES = ['motion-simulator', 'cnc-router', 'quadcopter', 'control-cabinet']
 
 /** What the program does, in the order a drawing gets made. */
 const SPEC: [string, string][] = [
@@ -50,6 +52,26 @@ const SPEC: [string, string][] = [
     'Draws, dimensions and models from a sentence, works out mass and cut length, and shows each step it took. One click undoes everything it changed.',
   ],
 ]
+
+/**
+ * How Draftrig gets quicker at the jobs a shop repeats, in the owner's terms (16-17 Dec 2026): it
+ * learns from use and from testing, and a request it has an automation for runs as plain code. It
+ * keeps the method, never the customer's drawings (owner, 17 Dec 2026).
+ */
+const LEARNS: [string, string][] = [
+  ['First time', 'Drafter works the job out step by step and checks it.'],
+  ['Then', 'What worked becomes an automation, written in code.'],
+  ['Next time', 'A request that matches runs the automation. It is quicker and cheaper to run, and it comes out the same every time.'],
+]
+
+/** A telephone handset, for Contact us where a phone's bar has no room for the words. */
+function PhoneGlyph() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z" />
+    </svg>
+  )
+}
 
 function GithubGlyph() {
   return (
@@ -93,21 +115,31 @@ export function Landing() {
           >
             {dark ? <IconSun size={17} /> : <IconMoon size={17} />}
           </button>
-          {/* A phone's bar has room for four things; the examples and the demo are in the hero. */}
+          {/* A phone's bar has room for four things: the examples are in the hero, GitHub is in the footer,
+              and Contact us is a handset. */}
           {wide && (
             <>
+              <a className="dr-link" href="#how">
+                How it works
+              </a>
               <a className="dr-link" href="#jobs">
                 Examples
               </a>
-              <a className="dr-link" href="#built">
-                Machines
-              </a>
             </>
           )}
-          <a className="dr-link dr-link-gh" href={BRAND.social.github} target="_blank" rel="noreferrer">
-            <GithubGlyph />
-            <span>GitHub</span>
-          </a>
+          {wide ? (
+            <ContactButton className="dr-link dr-link-btn">Contact us</ContactButton>
+          ) : (
+            <ContactButton className="dr-link dr-link-btn dr-link-icon" label="Contact us">
+              <PhoneGlyph />
+            </ContactButton>
+          )}
+          {wide && (
+            <a className="dr-link dr-link-gh" href={BRAND.social.github} target="_blank" rel="noreferrer">
+              <GithubGlyph />
+              <span>GitHub</span>
+            </a>
+          )}
           <Link className="dr-link" to="/signin">
             Sign in
           </Link>
@@ -123,31 +155,29 @@ export function Landing() {
         <Grid />
         <Arcs />
 
+        {/* The headline on the left; on a computer the two ways on from here stand beside it. What it
+            does is the next section's to say, with the program on screen (owner, 16 Dec 2026). */}
         <div className="dr-w dr-hero-copy cad-hero-copy">
-          <div>
-            <h1>
-              <Reveal now delay={60} as="span" className="dr-line">
-                The CAD program
-              </Reveal>{' '}
-              <Reveal now delay={150} as="span" className="dr-line">
-                you talk to.
-              </Reveal>
-            </h1>
-            <Reveal now delay={220} as="p" className="dr-hero-sub">
-              Describe the part. Drafter draws it to size, dimensions it, models it in 3D and checks it, and every line
-              stays yours to edit.
+          <h1>
+            <Reveal now delay={60} as="span" className="dr-line">
+              The CAD software
+            </Reveal>{' '}
+            <Reveal now delay={150} as="span" className="dr-line">
+              you talk to.
+            </Reveal>
+          </h1>
+          <div className="cad-hero-side">
+            <Reveal now delay={220} className="dr-cta">
+              {/* a plain link to the file: /demo is a static page, not a route in this app, and the dev server only serves it by its file name */}
+              <a className="dr-btn dr-btn-go" href="/demo/index.html">
+                Watch the demo
+                <span className="arr" aria-hidden="true" />
+              </a>
+              <a className="dr-btn dr-btn-ghost" href="#how">
+                How it works
+              </a>
             </Reveal>
           </div>
-          <Reveal now delay={280} className="dr-cta">
-            {/* a plain link to the file: /demo is a static page, not a route in this app, and the dev server only serves it by its file name */}
-            <a className="dr-btn dr-btn-go" href="/demo/index.html">
-              Watch the demo
-              <span className="arr" aria-hidden="true" />
-            </a>
-            <a className="dr-btn dr-btn-ghost" href="#jobs">
-              See examples
-            </a>
-          </Reveal>
         </div>
 
         <div className="dr-w dr-hero-dc">
@@ -156,6 +186,39 @@ export function Landing() {
           </Reveal>
         </div>
       </header>
+
+      {/* ---- how it works: one part, start to finish, in the program ---- */}
+      <section className="dr-sec" id="how">
+        <div className="dr-w">
+          <Reveal className="dr-sec-head">
+            <h2>How it works</h2>
+            <p>One part from the request to the files: a machined bearing block, in a real session.</p>
+          </Reveal>
+          <Reveal delay={60}>
+            <Flow />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ---- what sets it apart: the jobs a shop repeats become automations ---- */}
+      <section className="dr-sec" id="learns">
+        <div className="dr-w dr-two cad-learn">
+          <Reveal className="cad-learn-head">
+            <h2>It learns the jobs you repeat</h2>
+            <p>Shops make the same parts again and again. Draftrig learns from use and from testing, and turns the jobs it knows into automations that run as plain code. It keeps how each job is done, never your drawings.</p>
+          </Reveal>
+          <Reveal delay={80}>
+            <dl className="cad-spec">
+              {LEARNS.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </div>
+      </section>
 
       {/* ---- three jobs from three trades, each worked out live ---- */}
       <section className="dr-sec" id="jobs">
@@ -189,32 +252,13 @@ export function Landing() {
         </div>
       </section>
 
-      {/* ---- the machine builder, which came first ---- */}
-      <section className="dr-sec" id="built">
-        <div className="dr-w">
-          <Reveal className="dr-sec-head cad-built-head">
-            <div>
-              <h2>Machines</h2>
-              <p>Draftrig also builds whole machines from real parts in the browser, with the power each part needs and what it all costs.</p>
-            </div>
-            <Link className="dr-btn dr-btn-ghost" to="/projects">
-              {wide ? 'Open the builder' : 'See the builds'}
-              <span className="arr" aria-hidden="true" />
-            </Link>
-          </Reveal>
-          <Reveal delay={60}>
-            <Gallery ids={MACHINES} />
-          </Reveal>
-        </div>
-      </section>
-
       {/* ---- the close: the ways in ---- */}
       <section className="dr-end" id="get">
         <Grid />
         <div className="dr-w">
           <Reveal>
             <h2>Try {BRAND.name}</h2>
-            <Ways wide={wide} />
+            <Ways />
           </Reveal>
         </div>
       </section>
@@ -228,14 +272,16 @@ export function Landing() {
           <nav className="dr-foot-col">
             <h3>{BRAND.name}</h3>
             <a href="/demo/index.html">Watch the demo</a>
-            <Link to="/projects">Machine builder</Link>
+            <ContactButton className="dr-foot-btn">Contact us</ContactButton>
           </nav>
 
           <nav className="dr-foot-col">
             <h3>On this page</h3>
+            <a href="#how">How it works</a>
+            <a href="#learns">It learns</a>
             <a href="#jobs">Drawn from a sentence</a>
             <a href="#program">Workspaces</a>
-            <a href="#built">Machines</a>
+            <a href="#get">Try {BRAND.name}</a>
           </nav>
 
           <nav className="dr-foot-col">
@@ -244,7 +290,6 @@ export function Landing() {
               GitHub
             </a>
             <Link to="/signin">Sign in</Link>
-            <a href={`mailto:${BRAND.support}`}>Contact</a>
           </nav>
         </div>
 
